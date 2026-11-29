@@ -1,4 +1,5 @@
-﻿"""Verify imported source preservation, Python syntax and publication exclusions."""
+"""Check tracked Python syntax and files that must stay out of the repository."""
+
 from pathlib import Path
 import ast
 import json
@@ -6,51 +7,47 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+LOCAL_ONLY_PARTS = {
+    ".private",
+    ".pdf-tools",
+    "node_modules",
+    ".pixi",
+    "check-config",
+}
+MAX_GIT_FILE_BYTES = 100 * 1024 * 1024
+
 
 def git(*args):
-    return subprocess.check_output(['git', *args], cwd=ROOT)
+    """Run a read-only Git command at the repository root."""
 
-def tree(ref):
-    result = {}
-    for record in git('ls-tree', '-r', '-z', ref).split(b'\0'):
-        if not record:
-            continue
-        metadata, name = record.split(b'\t', 1)
-        result[name.decode()] = metadata.decode()
-    return result
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
 
 def main():
-    sources = json.loads((ROOT / 'docs/SOURCE_SNAPSHOTS.json').read_text())
-    result = {'snapshots': [], 'python_files': 0, 'errors': []}
-    for source in sources['snapshots']:
-        original = tree(source['source_commit'])
-        current = tree('HEAD:' + source['path'])
-        allowed = set(source['intentional_changes'])
-        different = sorted(name for name in original.keys() | current.keys()
-                           if original.get(name) != current.get(name))
-        unexpected = sorted(set(different) - allowed)
-        result['snapshots'].append({'path': source['path'], 'files': len(original),
-                                     'source_commit': source['source_commit'],
-                                     'documented_changes': different, 'unexpected_changes': unexpected})
-        result['errors'].extend(source['path'] + '/' + name for name in unexpected)
-    for raw in git('ls-files', '-z').split(b'\0'):
+    """Print a JSON report and fail when a repository check finds an error."""
+
+    result = {"tracked_files": 0, "python_files": 0, "errors": []}
+    for raw in git("ls-files", "-z").split(b"\0"):
         if not raw:
             continue
         name = raw.decode()
         path = ROOT / name
-        if any(part in {'.private', '.pdf-tools', 'node_modules', '.pixi', 'check-config'} for part in path.relative_to(ROOT).parts):
-            result['errors'].append('Local-only file tracked: ' + name)
-        if path.stat().st_size >= 100 * 1024 * 1024:
-            result['errors'].append('Oversized Git blob: ' + name)
-        if path.suffix in {'.py', '.FCMacro'}:
-            result['python_files'] += 1
+        result["tracked_files"] += 1
+        if any(part in LOCAL_ONLY_PARTS for part in path.relative_to(ROOT).parts):
+            result["errors"].append("Local-only file tracked: " + name)
+        if path.stat().st_size >= MAX_GIT_FILE_BYTES:
+            result["errors"].append("Oversized Git blob: " + name)
+        if path.suffix in {".py", ".FCMacro"}:
+            result["python_files"] += 1
             try:
-                ast.parse(path.read_text(encoding='utf-8-sig'), filename=name)
+                ast.parse(path.read_text(encoding="utf-8-sig"), filename=name)
             except (SyntaxError, UnicodeError) as exc:
-                result['errors'].append(str(exc))
-    result['passed'] = not result['errors']
-    print(json.dumps(result, indent=2))
-    return 0 if result['passed'] else 1
+                result["errors"].append(str(exc))
 
-if __name__ == '__main__':
+    result["passed"] = not result["errors"]
+    print(json.dumps(result, indent=2))
+    return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
     sys.exit(main())

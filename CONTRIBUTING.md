@@ -11,6 +11,13 @@ documenting why it is needed. Do not push directly to `main`.
 
 ## Editing and checks
 
+Write Python for a teammate who is still learning the language. Keep formatting
+compatible with Black, give each runtime module a one-line responsibility
+docstring, and document public functions when their inputs, units, side effects,
+or failure behavior are not obvious. Use inline comments for *why* a boundary or
+safety check exists; avoid comments that merely repeat the next line of code.
+The guided reading path is in `docs/CODE_WALKTHROUGH.md`.
+
 - Robot geometry and joints: edit the R09 URDF/Xacro and meshes under
   `models/r09/underbot_description`, then load the result in PyBullet and Gazebo.
 - PyBullet dynamics: work in `simulation/pybullet` and run its unit tests.
@@ -21,8 +28,8 @@ documenting why it is needed. Do not push directly to `main`.
   `robot-station-extension`.
 - ROS gateway: run `python -m unittest test_gateway -v` in ROS 2 Jazzy, or use
   the Pixi task in `robot_station` on Windows.
-- Before committing: run `git diff --check`, then inspect `git diff` and
-  `git status`.
+- Before committing: run `python tools/verify_consolidation.py` and
+  `git diff --check`, then inspect `git diff` and `git status`.
 
 GitHub also runs portable Python tests and the Foxglove extension build on pull
 requests. ROS 2, native Gazebo, database, live-camera, Pi, and hardware checks
