@@ -23,8 +23,12 @@ Source deployed to /home/underbot/UnderBot/perception.
   live-camera FPS measurements. Continuous RGB+pose+identity timing remains untested.
 - ROS node/message construction and face model loading passed. CPU-only torch2.14.0
   and torchvision0.29.0 installed; unnecessary CUDA runtime packages removed.
-- pip check passed. The tested ARM64 Python3.12 packages are listed in
-  requirements-pi-tested.txt. Install CPU PyTorch first using the official CPU index.
+- pip check passed for the original deployed baseline. The reproducible ARM64
+  Python 3.12 package set is listed in requirements-pi-tested.txt. On 2026-11-29,
+  certifi, filelock, Pillow, and setuptools were advanced to patched versions.
+  Their imports and Pillow's ARM64 wheel availability were checked off-robot;
+  run pip check and the memory verification on the Pi before calling this revised
+  set deployment-validated. Install CPU PyTorch first using the official CPU index.
 
 The original photo stays on the user's external drive. Database data, passwords,
 SSH keys and face references are ignored by Git. No new image/audio recording runs.

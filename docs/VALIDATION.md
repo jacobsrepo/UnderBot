@@ -21,6 +21,10 @@
   check received 223 camera frames and 31 synchronized perception sets with one
   stable active track. Processing continued beyond 100 tracked frames without
   another native-runtime abort.
+- Security-patched certifi 2026.10.18, filelock 4.2.1, Pillow 13.0.0, and
+  setuptools 84.1.0 install and import in an isolated Windows environment.
+  Pillow 13.0.0 also publishes a CPython 3.12 manylinux ARM64 wheel compatible
+  with the Pi platform.
 
 ## Not yet validated
 
@@ -33,6 +37,8 @@
   No imitation-learning policy has been trained.
 - Multi-person track stability, crossing-person ID switches, moving-camera
   behavior, and Raspberry Pi tracking throughput.
+- Installation, `pip check`, and memory verification of the revised dependency
+  pins on the Raspberry Pi.
 
 Passing software tests means the interfaces behave as specified; it does not
 establish real-robot safety or performance.
