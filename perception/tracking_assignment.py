@@ -13,7 +13,12 @@ def lapjv(cost_matrix, extend_cost=False, cost_limit=math.inf, return_cost=True)
     rows, columns = matrix.shape
     if not extend_cost and rows != columns:
         raise ValueError('Square cost matrix expected unless extend_cost=True')
-    from ultralytics.utils.ops import linear_sum_assignment
+    try:
+        from ultralytics.utils.ops import linear_sum_assignment
+    except ModuleNotFoundError:
+        # Keep the assignment adapter testable on development and CI systems
+        # that do not install the full Ultralytics/PyTorch perception stack.
+        from scipy.optimize import linear_sum_assignment
     row_indices, column_indices = linear_sum_assignment(matrix)
     row_assignment = np.full(rows, -1, dtype=np.intp)
     column_assignment = np.full(columns, -1, dtype=np.intp)
