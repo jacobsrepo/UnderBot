@@ -26,6 +26,35 @@ publishers. Gazebo currently runs as an isolated native Windows simulation and
 does not publish those station ROS topics. The physical T12, arms, grippers, and
 MCU do not yet share a validated command/feedback adapter with either simulator.
 
+## Where to make a change
+
+| If you need to change... | Start here |
+| --- | --- |
+| Robot links, joints, limits, collision or inertia | `models/r09/underbot_description/` |
+| Foxglove controls or displayed station data | `robot-station-extension/src/` |
+| ROS validation, AI routing or station status | `robot_station/gateway.py` |
+| Camera capture or camera power control | `perception/camera_node.py` |
+| YOLO detections, poses or tracking output | `perception/yolo_node.py` and `tracking.py` |
+| Static navigation commands or routes | `robot_station/navigation_core.py` |
+| Two-robot coordination | `robot_station/fleet_core.py` and `fleet_demo.py` |
+| Gazebo arm motion or demonstrations | `simulation/gazebo/` |
+| Fast URDF/dynamics checks | `simulation/pybullet/` |
+| Facts supplied to local Qwen | `ontology/underbot.ttl` and `docs/KNOWLEDGE_MODEL.md` |
+
+`docs/CODE_WALKTHROUGH.md` follows these files in runtime order and explains the
+Python and ROS patterns used in them.
+
+## Source, configuration, and generated files
+
+- Python, TypeScript, Xacro/URDF, checked-in YAML/JSON configuration, and docs
+  are maintained source.
+- `pixi.toml`, `package.json`, and requirement files declare dependencies;
+  corresponding lockfiles make an environment reproducible.
+- Files under ignored `generated/`, `demonstrations/`, `.private/`, model-cache,
+  database, and virtual-environment paths are local artifacts.
+- Images and JSON committed under validation or documentation paths are evidence
+  or examples. Update them only when the generating check is intentionally rerun.
+
 ## Source-of-truth rules
 
 - Change robot geometry, limits, collisions, and inertias in the active R09
