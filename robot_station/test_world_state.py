@@ -2,9 +2,10 @@ import unittest
 from world_state import WorldState, visibility_answer
 
 
-def frame(stamp, name='Sam Jacob', state='ready', score=0.7):
+def frame(stamp, name='Sam Jacob', state='ready', score=0.7, track_id=None):
     objects = [] if name is False else [{'label': 'person', 'confidence': 0.9,
-        'identity': {'name': name, 'similarity': score} if name else None}]
+        'identity': {'name': name, 'similarity': score} if name else None,
+        **({'track_id': track_id} if track_id is not None else {})}]
     return {'header': {'stamp': {'sec': int(stamp), 'nanosec': int((stamp % 1) * 1e9)}},
             'recognition_state': state, 'objects': objects}
 
@@ -59,6 +60,14 @@ class WorldTests(unittest.TestCase):
         self.world.update(frame(100), 100, 10)
         self.assertFalse(self.world.update(frame(100), 101, 11))
         self.assertEqual(self.world.snapshot(101, 11)['confirmed_names'], [])
+
+    def test_identity_confirmation_respects_track_continuity(self):
+        self.world.update(frame(100, track_id=4), 100, 10)
+        self.world.update(frame(101, track_id=7), 101, 11)
+        snapshot = self.world.snapshot(101, 11)
+        self.assertEqual(snapshot['confirmed_names'], [])
+        self.assertEqual(snapshot['visible_tracks'][0]['track_id'], 7)
+        self.assertEqual(snapshot['tracked_object_count'], 1)
 
     def test_old_future_and_invalid_frames_rejected(self):
         for data in [frame(90), frame(105), {}, frame(101, score=float('nan'))]:

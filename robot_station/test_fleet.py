@@ -61,6 +61,8 @@ class FleetTests(unittest.TestCase):
 
     def test_parser(self):
         self.assertEqual(fleet_intent('robot 2 go to 2, 3', {})['robot_id'], 'robot_2')
+        self.assertEqual(fleet_intent('move robot 1 to 5,5', {})['xy'], [5, 5])
+        self.assertEqual(fleet_intent('swap their coordinates', {})['mission'], 'swap')
         self.assertEqual(fleet_intent('robot_1 go to start', {'start': [1, 2]})['xy'], [1, 2])
         with self.assertRaises(ValueError):
             fleet_intent('robot 1 go forward 1 metre', {})
@@ -74,6 +76,9 @@ class FleetTests(unittest.TestCase):
         self.assertTrue(math.isfinite(models[0][3]))
         for model, links in zip(models, frames):
             self.assertEqual({t[1] for t in model[2]} | {model[1]}, links)
+            description = ET.fromstring(model[0])
+            self.assertTrue(description.findall('.//visual'))
+            self.assertFalse(description.findall('.//visual/geometry/mesh'))
 
 
 if __name__ == '__main__':

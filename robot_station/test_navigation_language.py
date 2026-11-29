@@ -43,7 +43,8 @@ class LanguageTests(unittest.TestCase):
             with self.assertRaises(ValueError):interpret('http://localhost','qwen','rotate',{})
     def test_cancel_discards_delayed_model_plan(self):
         from gateway import StationGateway
-        state=SimpleNamespace(ai_results=queue.Queue(),command_epoch=2,navigation_at=time.monotonic(),reply=Mock(),nav_request=Mock(),plan=Mock())
+        state=SimpleNamespace(ai_results=queue.Queue(),command_epoch=2,navigation_at=time.monotonic(),
+            reply=Mock(),nav_request=Mock(),plan=Mock(),ai_model='qwen',pending_prompts={},dialogue=[])
         state.ai_results.put(('id',True,'plan',{'type':'navigation_simulation','epoch':1,'request':{'action':'turn','degrees':360}}))
         StationGateway.drain_chat(state)
         state.nav_request.publish.assert_not_called()

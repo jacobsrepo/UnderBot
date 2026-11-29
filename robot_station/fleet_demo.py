@@ -1,12 +1,17 @@
 """Two URDF instances sharing one simulated, centrally scheduled navigation world."""
 import argparse
+import ctypes
 import json
 import math
+import os
+import sys
+import tempfile
+import time
 from pathlib import Path
 import numpy as np
 
 import rclpy
-from geometry_msgs.msg import PoseStamped, TransformStamped
+from geometry_msgs.msg import PoseStamped, TransformStamped, Twist
 from nav_msgs.msg import Path as RosPath, Odometry
 from sensor_msgs.msg import Imu
 from visualization_msgs.msg import Marker
@@ -18,6 +23,32 @@ from navigation_demo import NavigationDemo
 from fleet_core import FleetPlanner, ROBOTS, swept_distance
 from fleet_urdf import load_robot
 from fleet_missions import prepare_mission, MISSION_NAMES
+from gateway import bounded_twist
+
+
+def claim_single_instance():
+    """Keep two fleet simulators from publishing conflicting robot poses."""
+    if os.name == 'nt':
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p)
+        kernel32.CreateMutexW.restype = ctypes.c_void_p
+        kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
+        kernel32.CloseHandle.restype = ctypes.c_bool
+        handle = kernel32.CreateMutexW(None, False, r'Local\UnderbotFleetDemoDomain75')
+        if not handle:
+            raise OSError(ctypes.get_last_error(), 'Could not create the fleet simulator mutex')
+        if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+            kernel32.CloseHandle(handle)
+            raise RuntimeError('Another Underbot fleet simulator is already running on ROS domain 75.')
+        return handle
+    import fcntl
+    lock = open(Path(tempfile.gettempdir()) / 'underbot-fleet-domain-75.lock', 'w')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.close()
+        raise RuntimeError('Another Underbot fleet simulator is already running on ROS domain 75.')
+    return lock
 
 
 class FleetDemo(NavigationDemo):
@@ -41,6 +72,8 @@ class FleetDemo(NavigationDemo):
         self.mission_elapsed = 0.
         self.stage_pause = 0.
         self.goals, self.paths, self.requests = {}, {}, {}
+        self.manual_commands = {name: Twist() for name in ROBOTS}
+        self.manual_received = dict.fromkeys(ROBOTS, 0.)
         self.phase = 0.
         self.slot_seconds = self.meta['resolution']*math.sqrt(2)/.4
         self.state = 'idle'
@@ -64,6 +97,7 @@ class FleetDemo(NavigationDemo):
                 tf.transform.rotation.x, tf.transform.rotation.y, tf.transform.rotation.z, tf.transform.rotation.w = quat
                 fixed.append(tf)
             self.create_subscription(PoseStamped, f'/station/nav/{name}/goal', lambda msg, n=name: self.fleet_clicked(n, msg), 10)
+            self.create_subscription(Twist, f'/station/{name}/cmd_vel', lambda msg, n=name: self.manual_command(n, msg), 10)
         self.static_tf.sendTransform(fixed)
         self.world(); self.publish_status()
 
@@ -167,10 +201,20 @@ class FleetDemo(NavigationDemo):
     def on_command(self, msg):
         self.halt('Manual control / Cancel stopped the fleet.')
 
+    def manual_command(self, name, msg):
+        """Apply a bounded, short-lived manual request to one simulated robot."""
+        if self.paths or (self.mission and self.mission.get('state') == 'running'):
+            self.halt(f'Manual control selected {name}; autonomous fleet motion stopped.')
+        self.manual_commands[name] = bounded_twist(msg)
+        self.manual_received[name] = time.monotonic()
+        self.state = f'manual simulation control: {name}'
+
     def tick(self):
         if not hasattr(self, 'positions'):
             return
         previous_positions = dict(self.positions)
+        manual = {name: self.manual_commands[name] if time.monotonic()-self.manual_received[name] < .35 else Twist()
+                  for name in ROBOTS}
         if self.mission and self.mission['state'] == 'running':
             self.mission_elapsed += .05
             if self.mission_elapsed > 900:
@@ -212,6 +256,22 @@ class FleetDemo(NavigationDemo):
                             self.mission_stages = []
                         else:
                             self.state = 'Both robots ready; next stage in one second'
+        elif any(cmd.linear.x or cmd.linear.y or cmd.angular.z for cmd in manual.values()):
+            next_positions, next_headings = {}, {}
+            for name, cmd in manual.items():
+                yaw = self.headings[name] + cmd.angular.z*.05
+                x, y = self.positions[name]
+                next_positions[name] = (x+(math.cos(yaw)*cmd.linear.x-math.sin(yaw)*cmd.linear.y)*.05,
+                                        y+(math.sin(yaw)*cmd.linear.x+math.cos(yaw)*cmd.linear.y)*.05)
+                next_headings[name] = yaw
+            a, b = ROBOTS
+            safe = swept_distance(self.positions[a], next_positions[a], self.positions[b], next_positions[b]) >= self.planner.separation-1e-9
+            if safe and all(self.planner.clear(self.positions[n], next_positions[n]) for n in ROBOTS):
+                self.positions, self.headings = next_positions, next_headings
+            else:
+                self.manual_commands = {name: Twist() for name in ROBOTS}
+                self.manual_received = dict.fromkeys(ROBOTS, 0.)
+                self.state = 'Collision guard stopped manual fleet control.'
         stamp = self.get_clock().now().to_msg()
         for name in ROBOTS:
             tf = TransformStamped(); tf.header.frame_id = 'map'; tf.header.stamp = stamp
@@ -267,6 +327,11 @@ if __name__ == '__main__':
     r09 = Path(__file__).resolve().parent.parent / 'models/r09/underbot_description/urdf/underbot.portable.urdf'
     parser.add_argument('--urdf', nargs=2, default=[str(r09)] * 2)
     args = parser.parse_args()
+    try:
+        instance_guard = claim_single_instance()
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        raise SystemExit(2)
     rclpy.init(); node = FleetDemo(args.urdf)
     try:
         rclpy.spin(node)

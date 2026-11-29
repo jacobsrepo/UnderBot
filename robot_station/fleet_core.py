@@ -22,16 +22,20 @@ def fleet_intent(text, landmarks):
     command = re.sub(r'\s+', ' ', text.strip().lower().rstrip('.!'))
     missions = {'run team demo': 'demo', 'start team demo': 'demo',
                 'swap places': 'swap', 'both robots swap places': 'swap',
+                'swap their places': 'swap', 'swap their positions': 'swap',
+                'swap their coordinates': 'swap', 'swap the robots': 'swap',
+                'swap robot positions': 'swap',
                 'rendezvous': 'rendezvous', 'both robots rendezvous': 'rendezvous',
                 'both robots return home': 'home', 'team return home': 'home'}
     if command in missions:
         return {'action': 'team_mission', 'mission': missions[command]}
-    match = re.fullmatch(r'robot[ _](\d+)\s*[:,]?\s+(.+)', text.strip(), re.I)
+    match = re.fullmatch(r'(?:move\s+)?robot[ _](\d+)\s*[:,]?\s+(.+)', text.strip(), re.I)
     if not match:
         return None
     if match[1] not in ('1', '2'):
         raise ValueError('Choose robot 1 or robot 2.')
-    intent = navigation_intent(match[2], landmarks)
+    instruction = 'go ' + match[2] if match[2].strip().lower().startswith('to ') else match[2]
+    intent = navigation_intent(instruction, landmarks)
     if not intent or intent['action'] not in ('goal', 'stop'):
         raise ValueError('Use robot 1 go to goal_a, robot 2 go to 2, 3, or robot 1 stop.')
     return {**intent, 'robot_id': 'robot_' + match[1]}

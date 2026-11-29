@@ -31,6 +31,7 @@ def main():
     parser.add_argument('--ai-model', default='qwen2.5:1.5b')
     parser.add_argument('--memory-python', default='')
     parser.add_argument('--memory-config', default='')
+    parser.add_argument('--knowledge-path', default='')
     args=parser.parse_args()
     if args.navigation_demo and not args.demo:
         parser.error('--navigation-demo requires --demo')
@@ -62,6 +63,8 @@ def main():
         commands[1].extend(['-p', f'ai_url:={args.ai_url}', '-p', f'ai_model:={args.ai_model}'])
     if args.memory_python and args.memory_config:
         commands[1].extend(['-p', f'memory_python:={args.memory_python}', '-p', f'memory_config:={args.memory_config}'])
+    if args.knowledge_path:
+        commands[1].extend(['-p', f'knowledge_path:={args.knowledge_path}'])
     children=[]
     signal.signal(signal.SIGTERM,lambda *_: sys.exit(0))
     try:

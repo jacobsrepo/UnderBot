@@ -9,7 +9,8 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import CompressedImage
 from std_msgs.msg import String
-from common import configure_ros, IMAGE_TOPIC, ANNOTATED_TOPIC, OBJECT_TOPIC, POSE_TOPIC, STATUS_TOPIC
+from common import (configure_ros, IMAGE_TOPIC, ANNOTATED_TOPIC, OBJECT_TOPIC,
+                    TRACK_TOPIC, POSE_TOPIC, STATUS_TOPIC)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -19,7 +20,8 @@ def main():
     configure_ros(args.domain)
     rclpy.init()
     node = Node('underbot_perception_check')
-    counts = {IMAGE_TOPIC: 0, ANNOTATED_TOPIC: 0, OBJECT_TOPIC: 0, POSE_TOPIC: 0}
+    counts = {IMAGE_TOPIC: 0, ANNOTATED_TOPIC: 0, OBJECT_TOPIC: 0,
+              TRACK_TOPIC: 0, POSE_TOPIC: 0}
     summary = {}
     matched = {t: set() for t in counts}
     def image_callback(topic, msg):
@@ -35,11 +37,19 @@ def main():
             counts[topic] += 1
             stamp = value['header']['stamp']
             matched[topic].add((stamp['sec'], stamp['nanosec']))
+            if topic == TRACK_TOPIC:
+                summary['tracking'] = {
+                    'tracking_enabled': value['tracking_enabled'],
+                    'tracker': value['tracker'],
+                    'tracking_session_id': value['tracking_session_id'],
+                    'visible_tracks': len(value['tracks']),
+                    'track_ids': [track['track_id'] for track in value['tracks']],
+                }
         else:
             summary['inference'] = value
     for topic in (IMAGE_TOPIC, ANNOTATED_TOPIC):
         node.create_subscription(CompressedImage, topic, lambda m,t=topic: image_callback(t,m), qos_profile_sensor_data)
-    for topic in (OBJECT_TOPIC, POSE_TOPIC, STATUS_TOPIC):
+    for topic in (OBJECT_TOPIC, TRACK_TOPIC, POSE_TOPIC, STATUS_TOPIC):
         node.create_subscription(String, topic, lambda m,t=topic: json_callback(t,m), qos_profile_sensor_data)
     try:
         until = time.monotonic() + args.seconds

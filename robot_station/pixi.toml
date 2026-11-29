@@ -18,9 +18,11 @@ ros-jazzy-std-msgs = "*"
 ros-jazzy-visualization-msgs = "*"
 ros-jazzy-ament-index-python = "*"
 pillow = ">=12,<13"
+websockets = ">=17.4,<18"
 
 [tasks]
 demo = "python start.py --demo --port 8766"
+navigation = "python start.py --demo --navigation-demo --port 8766"
 fleet = "python start.py --demo --fleet-demo --port 8767"
 test = "python -m unittest test_gateway -v"
 layout = "python build_layout.py"

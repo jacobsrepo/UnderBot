@@ -13,7 +13,10 @@ only; missing cameras, IMU, odometry, map and perception remain missing.
 3. Open a Foxglove WebSocket connection to `ws://100.123.136.69:8765`.
 
 The layout has a camera view, an annotated perception view, a top-down room map
-with the `/plan` path overlay, and a custom controls/telemetry/chat panel.
+with the `/plan` path overlay, and a custom controls/telemetry/chat panel. The
+panel sends each typed question to Qwen for text-or-camera routing, and uses the
+Pi Whisper/Qwen/Piper voice service through a loopback-only proxy for push-to-talk
+conversation. See `AI_CHAT.md` for limits and setup.
 L/R/U/D is assumed to mean pan/tilt controls for one camera. Add more Image panels
 if the hardware design instead has four cameras.
 
@@ -32,18 +35,18 @@ if the hardware design instead has four cameras.
 | `/station/status` | `std_msgs/msg/String` | JSON heartbeat, gateway publishes twice per second |
 | `/station/cmd_vel` | `geometry_msgs/msg/Twist` | Requested F/B or L/R turning; optional strafe in settings |
 | `/station/camera_cmd` | `geometry_msgs/msg/Twist` | Pan angular.z, tilt angular.y velocity requests |
+| `/station/camera/request` | `std_msgs/msg/String` | Camera ON/OFF; OFF releases capture and idles inference |
 | `/station/comms/request` | `std_msgs/msg/String` | JSON `{"enabled":true}` or false |
-| `/station/ai/request` | `std_msgs/msg/String` | JSON `{"id":"unique-id","text":"question"}` |
-| `/station/ai/response` | `std_msgs/msg/String` | JSON `{"id":"same-id","ok":true,"text":"answer"}` |
+| `/station/ai/request` | `std_msgs/msg/String` | JSON `{"id":"unique-id","text":"question"}`; Qwen selects text or vision, while optional `vision` remains a testing override |
+| `/station/ai/response` | `std_msgs/msg/String` | JSON reply correlated by ID with `model`, `ok`, and `text` |
 
-AI chat is a transport interface, not an installed language model. The included
-gateway returns an explicit “not configured” reply. Implement one AI request
-subscriber and remove the placeholder subscription when integrating your backend.
+AI chat is a transport interface to models already installed on the Pi. The
+configured gateway calls Ollama through the launcher's loopback SSH forward.
 No API keys belong in the layout, extension, or Git. Chat has no motor-command path.
 
-The comms button requests an audio session; it does not transmit microphone audio.
-Your eventual audio/WebRTC adapter must implement the request and report actual
-session state. The gateway currently reports it as not configured.
+The comms buttons control the separate bounded ROS audio relay. Push-to-talk robot
+voice uses the local `voice_proxy.py` connection to the Pi service and is independent
+of `/station/comms/request`.
 
 ## Raspberry Pi setup
 
@@ -71,6 +74,8 @@ On Windows, install Pixi, open a terminal in this folder, and run:
 
 ```powershell
 pixi run demo
+# For the navigation layout and simulated navigation controls:
+pixi run navigation
 ```
 
 Keep that terminal running and connect Foxglove to `ws://127.0.0.1:8766`.
@@ -81,6 +86,7 @@ The optional convenience launcher accepts your local install locations:
 
 ```powershell
 ./open-station.ps1 -FoxglovePath 'D:\Foxglove\Foxglove.exe' -PixiPath 'D:\Robotics\tools\pixi.exe'
+./open-station.ps1 -NavigationDemo -FoxglovePath 'D:\Foxglove\Foxglove.exe' -PixiPath 'D:\Robotics\tools\pixi.exe'
 ./open-station.ps1 -Live -RobotAddress 100.123.136.69 -FoxglovePath 'D:\Foxglove\Foxglove.exe'
 ```
 

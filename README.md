@@ -22,12 +22,17 @@ physical robot performance.
 ## Start here
 
 - [Architecture and component boundaries](docs/ARCHITECTURE.md)
+- [Current implementation status](docs/STATUS.md)
+- [ROS 2 topic and interface contract](docs/ROS_INTERFACES.md)
+- [Engineering decisions](docs/DECISIONS.md)
+- [Project knowledge graph](docs/KNOWLEDGE_MODEL.md)
 - [Local Windows and Pi setup](docs/LOCAL_SETUP.md)
 - [Hardware interfaces and unresolved decisions](docs/HARDWARE_INTERFACES.md)
 - [Validation status](docs/VALIDATION.md)
 - [PyBullet simulation](simulation/pybullet/README.md)
 - [Gazebo simulation](simulation/gazebo/README.md)
 - [ROS/Foxglove station](robot_station/README.md)
+- [Authenticated team dashboard access](docs/TEAM_ACCESS.md)
 - [Perception](perception/README.md)
 
 Dependencies, credentials, recordings, local databases, generated simulation

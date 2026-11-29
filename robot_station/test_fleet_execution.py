@@ -58,6 +58,25 @@ class FleetExecutionTests(unittest.TestCase):
         self.assertEqual(self.node.positions, positions)
         self.assertFalse(self.node.paths)
 
+    def test_manual_command_moves_only_selected_robot_and_times_out(self):
+        before = dict(self.node.positions)
+        command = Twist(); command.linear.x = .1
+        self.node.manual_command('robot_2', command)
+        for _ in range(4): self.node.tick()
+        self.assertEqual(self.node.positions['robot_1'], before['robot_1'])
+        self.assertGreater(math.dist(self.node.positions['robot_2'], before['robot_2']), .015)
+        stopped = self.node.positions['robot_2']
+        self.node.manual_received['robot_2'] -= 1.
+        for _ in range(4): self.node.tick()
+        self.assertEqual(self.node.positions['robot_2'], stopped)
+
+    def test_manual_command_cancels_navigation(self):
+        self.request('robot_1', [2., 3.])
+        command = Twist(); command.angular.z = .2
+        self.node.manual_command('robot_2', command)
+        self.assertFalse(self.node.paths)
+        self.assertIn('robot_2', self.node.state)
+
     def team(self, kind='demo', request_id='team-test'):
         self.node.request(String(data=json.dumps({'action':'team_mission','mission':kind,'request_id':request_id})))
 

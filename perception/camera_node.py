@@ -13,6 +13,9 @@ from std_msgs.msg import String
 from common import configure_ros, IMAGE_TOPIC, FRAME_ID
 
 
+REQUEST_TOPIC = '/station/camera/request'
+
+
 def choose_camera(name, index=None):
     backend = cv2.CAP_DSHOW if os.name == 'nt' else cv2.CAP_V4L2
     cameras = list(enumerate_cameras(backend))
@@ -27,19 +30,68 @@ def choose_camera(name, index=None):
     return matches[0].index, backend, matches[0].name
 
 
+def configure_capture(cap, width, height, fps):
+    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    cap.set(cv2.CAP_PROP_FPS, fps)
+
+
 class Camera(Node):
-    def __init__(self, cap, name, fps):
+    def __init__(self, cap, index, backend, name, fps, width, height):
         super().__init__('underbot_emeet_camera')
-        self.cap, self.name = cap, name
+        self.cap, self.index, self.backend, self.name = cap, index, backend, name
+        self.fps, self.width, self.height = fps, width, height
         self.images = self.create_publisher(CompressedImage, IMAGE_TOPIC, 1)
         self.status = self.create_publisher(String, '/camera/emeet/status', 1)
+        self.create_subscription(String, REQUEST_TOPIC, self.on_request, 10)
         self.frames = 0
         self.failed = 0
-        self.started = time.monotonic()
+        self.enabled = True
+        self.last_error = None
+        self.active_seconds = 0.
+        self.active_started = time.monotonic()
         self.create_timer(1.0 / fps, self.capture)
         self.create_timer(1.0, self.heartbeat)
 
+    def set_enabled(self, enabled):
+        if enabled == self.enabled:
+            return
+        now = time.monotonic()
+        if not enabled:
+            if self.active_started is not None:
+                self.active_seconds += now - self.active_started
+            self.active_started = None
+            self.enabled = False
+            self.failed = 0
+            self.cap.release()
+            self.get_logger().info('Camera OFF: capture released; perception inference will idle.')
+            return
+        if not self.cap.open(self.index, self.backend):
+            self.last_error = f'Could not reopen {self.name}'
+            self.get_logger().error(self.last_error)
+            return
+        configure_capture(self.cap, self.width, self.height, self.fps)
+        self.enabled = True
+        self.failed = 0
+        self.last_error = None
+        self.active_started = now
+        self.get_logger().info('Camera ON: capture resumed.')
+
+    def on_request(self, message):
+        try:
+            value = json.loads(message.data)
+            enabled = value['enabled']
+            if not isinstance(enabled, bool):
+                raise ValueError
+        except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+            self.get_logger().warning('Ignored invalid camera request; expected {"enabled":true/false}.')
+            return
+        self.set_enabled(enabled)
+
     def capture(self):
+        if not self.enabled:
+            return
         ok, frame = self.cap.read()
         if not ok:
             self.failed += 1
@@ -60,10 +112,16 @@ class Camera(Node):
             self.get_logger().info(f'LIVE CAMERA: {self.name}, {frame.shape[1]}x{frame.shape[0]} -> {IMAGE_TOPIC}')
 
     def heartbeat(self):
+        active = self.active_seconds
+        if self.active_started is not None:
+            active += time.monotonic() - self.active_started
         self.status.publish(String(data=json.dumps({
             'source': self.name, 'live_camera': True, 'recording': False,
-            'frames': self.frames, 'capture_ok': self.failed == 0,
-            'average_fps': round(self.frames / max(0.01, time.monotonic() - self.started), 2),
+            'enabled': self.enabled, 'state': 'running' if self.enabled else 'off',
+            'frames': self.frames,
+            'capture_ok': self.failed == 0 if self.enabled else None,
+            'average_fps': round(self.frames / max(0.01, active), 2),
+            'error': self.last_error,
         })))
 
 
@@ -91,12 +149,9 @@ def main():
     try:
         if not cap.isOpened():
             raise RuntimeError(f'Cannot open {name}. Close other camera apps and check Windows camera permission.')
-        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, args.width)
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, args.height)
-        cap.set(cv2.CAP_PROP_FPS, args.fps)
+        configure_capture(cap, args.width, args.height, args.fps)
         rclpy.init()
-        node = Camera(cap, name, args.fps)
+        node = Camera(cap, index, backend, name, args.fps, args.width, args.height)
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass

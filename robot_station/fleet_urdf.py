@@ -1,4 +1,5 @@
 """Namespaced URDF instances, zero-joint transforms and conservative planar bounds."""
+import copy
 import math
 import xml.etree.ElementTree as ET
 import numpy as np
@@ -68,6 +69,16 @@ def load_robot(path, prefix):
             centre = (poses[name] @ pose(element)[0])[:2, 3]
             radius = max(radius, float(np.linalg.norm(centre))+bound)
     for link in robot.findall('link'):
+        # Topic-based URDFs have no base URL from which Foxglove can resolve
+        # relative mesh paths.  Reuse the primitive collision model as the
+        # live visual model so every client can render it without local files.
+        for visual in list(link.findall('visual')):
+            link.remove(visual)
+        for index, collision in enumerate(link.findall('collision')):
+            visual = copy.deepcopy(collision)
+            visual.tag = 'visual'
+            visual.set('name', f"{link.get('name')}_portable_visual_{index}")
+            link.append(visual)
         link.set('name', prefix+'/'+link.get('name'))
     for joint in robot.findall('joint'):
         joint.set('name', prefix+'/'+joint.get('name'))

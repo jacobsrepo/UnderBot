@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--domain', type=int, default=74)
     parser.add_argument('--device', default='cpu')
     parser.add_argument('--camera-only', action='store_true')
+    parser.add_argument('--tracking', action='store_true')
     parser.add_argument('--memory-config')
     parser.add_argument('--no-memory-sync', action='store_true', help='Use the separately managed sync service')
     args = parser.parse_args()
@@ -32,6 +33,8 @@ def main():
     if not args.camera_only:
         commands.append([sys.executable, '-u', str(ROOT/'yolo_node.py'), '--domain',
                          str(args.domain), '--device', args.device])
+        if args.tracking:
+            commands[-1].append('--tracking')
     if args.memory_config and not args.camera_only:
         memory_path = str(Path(args.memory_config).resolve())
         commands[-1].extend(['--memory-config', memory_path])

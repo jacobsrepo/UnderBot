@@ -75,6 +75,149 @@
         },
         "meshUpAxis": "z_up"
       },
+      "transforms": {
+        "frame:map": {
+          "visible": false
+        },
+        "frame:robot_1/base_link": {
+          "visible": false
+        },
+        "frame:robot_1/left_wheel": {
+          "visible": false
+        },
+        "frame:robot_1/right_wheel": {
+          "visible": false
+        },
+        "frame:robot_1/caster_swivel_link": {
+          "visible": false
+        },
+        "frame:robot_1/caster_link": {
+          "visible": false
+        },
+        "frame:robot_1/camera_mount": {
+          "visible": false
+        },
+        "frame:robot_1/camera_optical_frame": {
+          "visible": false
+        },
+        "frame:robot_1/lidar_mount": {
+          "visible": false
+        },
+        "frame:robot_1/lidar_scan_frame": {
+          "visible": false
+        },
+        "frame:robot_1/left_arm_base": {
+          "visible": false
+        },
+        "frame:robot_1/left_upper_arm": {
+          "visible": false
+        },
+        "frame:robot_1/left_forearm": {
+          "visible": false
+        },
+        "frame:robot_1/left_wrist": {
+          "visible": false
+        },
+        "frame:robot_1/left_hand": {
+          "visible": false
+        },
+        "frame:robot_1/left_gripper_left": {
+          "visible": false
+        },
+        "frame:robot_1/left_gripper_right": {
+          "visible": false
+        },
+        "frame:robot_1/right_arm_base": {
+          "visible": false
+        },
+        "frame:robot_1/right_upper_arm": {
+          "visible": false
+        },
+        "frame:robot_1/right_forearm": {
+          "visible": false
+        },
+        "frame:robot_1/right_wrist": {
+          "visible": false
+        },
+        "frame:robot_1/right_hand": {
+          "visible": false
+        },
+        "frame:robot_1/right_gripper_left": {
+          "visible": false
+        },
+        "frame:robot_1/right_gripper_right": {
+          "visible": false
+        },
+        "frame:robot_2/base_link": {
+          "visible": false
+        },
+        "frame:robot_2/left_wheel": {
+          "visible": false
+        },
+        "frame:robot_2/right_wheel": {
+          "visible": false
+        },
+        "frame:robot_2/caster_swivel_link": {
+          "visible": false
+        },
+        "frame:robot_2/caster_link": {
+          "visible": false
+        },
+        "frame:robot_2/camera_mount": {
+          "visible": false
+        },
+        "frame:robot_2/camera_optical_frame": {
+          "visible": false
+        },
+        "frame:robot_2/lidar_mount": {
+          "visible": false
+        },
+        "frame:robot_2/lidar_scan_frame": {
+          "visible": false
+        },
+        "frame:robot_2/left_arm_base": {
+          "visible": false
+        },
+        "frame:robot_2/left_upper_arm": {
+          "visible": false
+        },
+        "frame:robot_2/left_forearm": {
+          "visible": false
+        },
+        "frame:robot_2/left_wrist": {
+          "visible": false
+        },
+        "frame:robot_2/left_hand": {
+          "visible": false
+        },
+        "frame:robot_2/left_gripper_left": {
+          "visible": false
+        },
+        "frame:robot_2/left_gripper_right": {
+          "visible": false
+        },
+        "frame:robot_2/right_arm_base": {
+          "visible": false
+        },
+        "frame:robot_2/right_upper_arm": {
+          "visible": false
+        },
+        "frame:robot_2/right_forearm": {
+          "visible": false
+        },
+        "frame:robot_2/right_wrist": {
+          "visible": false
+        },
+        "frame:robot_2/right_hand": {
+          "visible": false
+        },
+        "frame:robot_2/right_gripper_left": {
+          "visible": false
+        },
+        "frame:robot_2/right_gripper_right": {
+          "visible": false
+        }
+      },
       "layers": {
         "robot_1": {
           "visible": true,

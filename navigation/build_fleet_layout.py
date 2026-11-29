@@ -1,6 +1,7 @@
 """Generate the paired-URDF view without changing the single-robot layout."""
 import json
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parent
 layout = json.loads((root/'underbot-navigation-layout.json').read_text())
@@ -9,6 +10,15 @@ room['title'] = 'Two robots - coordinated navigation simulation'
 room['cameraState'].update(distance=7, targetOffset=[0, 0, 0])
 room.setdefault('scene', {}).setdefault('transforms', {})['showLabel'] = False
 room['scene']['meshUpAxis'] = 'z_up'
+# Foxglove needs the transform tree to position every URDF link, but it does
+# not need to draw a coordinate axis for every transform.  Hide the frames in
+# the saved layout so the robot geometry remains readable.
+model = root.parent/'models/r09/underbot_description/urdf/underbot.portable.urdf'
+link_names = [link.get('name') for link in ET.parse(model).getroot().findall('link')]
+room['transforms'] = {'frame:map': {'visible': False}}
+for i in (1, 2):
+    for link_name in link_names:
+        room['transforms'][f'frame:robot_{i}/{link_name}'] = {'visible': False}
 room['layers'] = {}
 room['topics']['/navigation/team/labels'] = {'visible': True}
 for i, color in ((1, '#22ccee'), (2, '#ff9933')):

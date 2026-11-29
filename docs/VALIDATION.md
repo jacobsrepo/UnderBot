@@ -12,6 +12,15 @@
   station command topic.
 - The R09 fleet loader, planner, namespaced frames, collision guards, mission
   execution, cancellation, and deadlines pass 17 automated tests.
+- The optional ByteTrack path loads its checked-in tracker configuration and publishes
+  synchronized camera, annotation, detection, track, and pose messages. A
+  20-second live check received 300 camera frames and 65 fully synchronized
+  perception sets with tracking enabled. Twenty focused tracking/world-state
+  tests pass.
+- After removing incompatible Windows OpenMP paths, a person-visible 15-second
+  check received 223 camera frames and 31 synchronized perception sets with one
+  stable active track. Processing continued beyond 100 tracked frames without
+  another native-runtime abort.
 
 ## Not yet validated
 
@@ -22,6 +31,8 @@
 - A repeatable contact-only pick-and-place. The assisted Gazebo task completes,
   but its detachable grasp constraint is deliberately reported as nonphysical.
   No imitation-learning policy has been trained.
+- Multi-person track stability, crossing-person ID switches, moving-camera
+  behavior, and Raspberry Pi tracking throughput.
 
 Passing software tests means the interfaces behave as specified; it does not
 establish real-robot safety or performance.

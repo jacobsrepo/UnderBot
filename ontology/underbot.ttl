@@ -1,0 +1,104 @@
+@prefix ub: <https://underbot.dev/ontology#> .
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ub:UnderBot a ub:RobotProject ;
+    schema:name "UnderBot" ;
+    schema:description "An in-progress R09 mobile manipulator with a ROS 2 and Foxglove station, perception, navigation experiments, and Python simulation." ;
+    ub:activeRevision ub:R09 ;
+    ub:usesPlatform ub:RaspberryPi, ub:WindowsWorkstation ;
+    ub:hasComponent ub:RobotDescription, ub:RobotStation, ub:Perception,
+        ub:Navigation, ub:GazeboSimulation, ub:PyBulletSimulation,
+        ub:FoxgloveExtension ;
+    ub:hasResource ub:SourceRepository, ub:WebsiteSource, ub:ModelViewer,
+        ub:ArchitectureDocument, ub:StatusDocument, ub:RosInterfaceDocument .
+
+ub:R09 a ub:RobotRevision ;
+    schema:name "R09" ;
+    ub:status "active source of truth" ;
+    ub:representedBy ub:RobotDescription .
+
+ub:RaspberryPi a ub:ComputerRole ;
+    schema:name "Raspberry Pi" ;
+    ub:responsibility "eventual onboard perception, planning, task sequencing, ROS publication, and hardware adapters" .
+
+ub:WindowsWorkstation a ub:ComputerRole ;
+    schema:name "Windows workstation" ;
+    ub:responsibility "development, Foxglove visualization, training, PyBullet, and native Gazebo simulation" .
+
+ub:RobotDescription a ub:Component ;
+    schema:name "R09 robot description" ;
+    schema:description "URDF/Xacro, meshes, joint limits, collisions, inertial estimates, and simulator configuration." ;
+    ub:repositoryPath "models/r09/underbot_description" ;
+    ub:status "implemented; physical measurements remain incomplete" .
+
+ub:RobotStation a ub:Component ;
+    schema:name "ROS 2 and Foxglove station" ;
+    ub:repositoryPath "robot_station" ;
+    ub:status "implemented for bounded commands, AI chat, world state, and synthetic demonstrations; physical hardware forwarding is disabled" .
+
+ub:Perception a ub:Component ;
+    schema:name "Perception and recognition memory" ;
+    ub:repositoryPath "perception" ;
+    ub:runsOn ub:RaspberryPi, ub:WindowsWorkstation ;
+    ub:status "camera, YOLO, pose, and memory software implemented; continuous Pi camera performance is not validated" .
+
+ub:Navigation a ub:Component ;
+    schema:name "Navigation experiments" ;
+    ub:repositoryPath "navigation" ;
+    ub:status "static-map and fleet simulation implemented; production localization, SLAM, and Nav2 are not implemented" .
+
+ub:GazeboSimulation a ub:Component ;
+    schema:name "Gazebo simulation" ;
+    ub:repositoryPath "simulation/gazebo" ;
+    ub:runsOn ub:WindowsWorkstation ;
+    ub:status "native Windows simulation using Gazebo Transport; not connected to physical hardware or station ROS topics" .
+
+ub:PyBulletSimulation a ub:Component ;
+    schema:name "PyBullet simulation" ;
+    ub:repositoryPath "simulation/pybullet" ;
+    ub:runsOn ub:WindowsWorkstation ;
+    ub:status "implemented for model import and dynamics checks" .
+
+ub:FoxgloveExtension a ub:Component ;
+    schema:name "UnderBot Foxglove extension" ;
+    ub:repositoryPath "robot-station-extension" ;
+    ub:status "implemented for station controls and visualization" .
+
+ub:SourceRepository a schema:SoftwareSourceCode ;
+    schema:name "UnderBot source repository" ;
+    schema:codeRepository <https://github.com/jacobsrepo/UnderBot> ;
+    ub:status "active repository" .
+
+ub:WebsiteSource a schema:SoftwareSourceCode ;
+    schema:name "UnderBot project website source" ;
+    schema:codeRepository <https://github.com/jacobsrepo/Underbot-Website> ;
+    schema:description "A separate React and Vite project introducing UnderBot and providing a model explorer." ;
+    ub:status "separate historical R08-oriented source; the production website URL is not recorded in this workspace and the content needs an R09 review" ;
+    ub:recommendedFor "people seeking a visual project introduction, after its R09 content is reviewed" .
+
+ub:ModelViewer a schema:WebApplication ;
+    schema:name "R09 local model viewer" ;
+    ub:repositoryPath "models/r09/underbot_description/viewer.html" ;
+    schema:description "A self-contained local interactive R09 model inspector with joint controls." ;
+    ub:status "available locally; this is not the public project website" .
+
+ub:ArchitectureDocument a schema:DigitalDocument ;
+    schema:name "Architecture" ;
+    ub:repositoryPath "docs/ARCHITECTURE.md" .
+
+ub:StatusDocument a schema:DigitalDocument ;
+    schema:name "Current project status" ;
+    ub:repositoryPath "docs/STATUS.md" .
+
+ub:RosInterfaceDocument a schema:DigitalDocument ;
+    schema:name "ROS 2 interface contract" ;
+    ub:repositoryPath "docs/ROS_INTERFACES.md" .
+
+ub:PhysicalHardware a ub:SystemBoundary ;
+    schema:name "Physical base, arms, grippers, and sensors" ;
+    ub:status "hardware adapters and validated controller protocol are not implemented" .
+
+ub:ImitationLearning a ub:Capability ;
+    schema:name "Imitation learning" ;
+    ub:status "demonstration recording infrastructure exists; no policy has been trained or deployed" .

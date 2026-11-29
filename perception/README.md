@@ -1,4 +1,4 @@
-﻿# EMEET RGB perception (ROS 2 Jazzy)
+# EMEET RGB perception (ROS 2 Jazzy)
 
 Live PC webcam capture, general object detection and human pose estimation.
 The selected camera is `HD Webcam eMeet C960`. Inference runs locally using
@@ -26,12 +26,15 @@ For another camera or inference device:
 pixi run python start.py --camera-index 0
 pixi run python start.py --camera-only
 pixi run python yolo_node.py --device cpu --imgsz 416 --max-fps 5
+pixi run start-tracking
 ```
 
 The separate `yolo_node.py` command is for use alongside a camera-only publisher;
 do not start it a second time alongside the full `start` pipeline. CUDA inference
 is optional and requires a separately compatible PyTorch/driver/GPU combination.
 The checked-in lockfile covers the tested native Windows CPU environment.
+`start-tracking` enables ByteTrack with the checked-in low-rate camera
+configuration. The combined fleet launcher enables it automatically.
 
 ## Foxglove connection and your layout
 
@@ -105,15 +108,19 @@ from camera capture to inference result publication. It excludes network/render
 latency, and updates only when a fresh result is published.
 
 See [recognition roadmap](RECOGNITION_ROADMAP.md) for people, equipment and packaging.
+See [multi-object tracking plan](TRACKING_PLAN.md) for the proposed bounded 2D
+tracking stage and its limits.
 
 ## Topic contract
 
 | Topic | Type | Contents |
 | --- | --- | --- |
 | `/camera/emeet/image/compressed` | `sensor_msgs/msg/CompressedImage` | Unannotated JPEG, actual captured resolution, host capture timestamp |
-| `/camera/emeet/status` | `std_msgs/msg/String` | JSON camera name, capture health, frame count, average rate |
+| `/camera/emeet/status` | `std_msgs/msg/String` | JSON enabled state, camera name, capture health, frame count, active-capture average rate |
+| `/station/camera/request` | `std_msgs/msg/String` | JSON `{"enabled":true/false}`; OFF releases capture so YOLO waits without inference |
 | `/perception/emeet/annotated/compressed` | `sensor_msgs/msg/CompressedImage` | Same frame with object boxes, human skeletons and inference timing |
 | `/perception/emeet/objects` | `std_msgs/msg/String` | JSON class IDs, labels, confidence and pixel `xyxy` boxes |
+| `/perception/emeet/tracks` | `std_msgs/msg/String` | Session-local ByteTrack IDs and bounded visible-track history; empty with `tracking_enabled:false` when disabled |
 | `/perception/emeet/poses` | `std_msgs/msg/String` | JSON person boxes and named keypoints with pixel x/y and confidence |
 | `/perception/emeet/status` | `std_msgs/msg/String` | JSON inference state, timing, processed frames and detection counts |
 
@@ -122,6 +129,9 @@ Result messages have `schema_version: 1`, original `header`, `image_width`,
 latency. Annotated images and both result messages retain the camera timestamp
 and `emeet_optical_frame`. IDs are class IDs, not persistent tracked identities.
 Low-confidence keypoints can be zero/missing; consumers must check confidence.
+When tracking is enabled, visible objects may include a `track_id`. It is valid
+only together with the message's `tracking_session_id` and resets on process
+restart. No predicted lost-object boxes are published as current observations.
 No depth, distances, 3D positions or physical object dimensions are inferred.
 
 Capture and inference are separate ROS nodes. Camera publication is independent
@@ -153,7 +163,8 @@ Keep hardware actuation separate from the perception nodes.
 
 References: [Ultralytics pose](https://docs.ultralytics.com/tasks/pose/),
 [object detection](https://docs.ultralytics.com/tasks/detect/),
-[Python prediction API](https://docs.ultralytics.com/usage/python/).
+[Python prediction API](https://docs.ultralytics.com/usage/python/), and
+[multi-object tracking](https://docs.ultralytics.com/modes/track/).
 
 ## PostgreSQL memory and identities
 

@@ -19,13 +19,22 @@ another domain instead of opening the webcam twice. Microphone capture remains
 operator-controlled. Run it with `powershell -ExecutionPolicy Bypass -File
 robot_station/start-fleet-live.ps1`.
 
+Use this launcher after a reboot or after closing the local processes. A saved
+Foxglove layout stores panel configuration only; it does not keep ROS publishers,
+the camera pipeline, PostgreSQL, or the WebSocket bridge running. The launcher
+also refreshes the ignored local database configuration so its pgpass path stays
+valid if the D-drive checkout is moved.
+
 `robot_station/open-fleet.ps1` starts only the station, with AI and memory settings;
 use the full launcher above when you also need camera/recognition services.
 Connect Foxglove to
 `ws://127.0.0.1:8767` and import `navigation/underbot-fleet-layout.json`.
 Fleet mode uses ROS domain 75; the original demo uses 74.
 
-The layout includes two topic-backed URDF layers and cyan/orange planned paths.
+The layout includes two topic-backed URDF layers, cyan/orange planned paths,
+live and annotated camera panels, the combined controls/chat panel, and a muted
+audio signal panel for `/station/audio/pi`. Comms ON starts the Pi microphone
+stream; Comms OFF releases it.
 URDF layers use TF transforms. If setting up a view manually, add two URDF custom
 layers sourced from `/navigation/robot_1/robot_description` and
 `/navigation/robot_2/robot_description`, with an empty frame prefix and display

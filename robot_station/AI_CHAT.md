@@ -18,9 +18,12 @@ to `start.py`; on the Pi itself use `--ai-url http://127.0.0.1:11434`.
 The default model can be overridden with `--ai-model` for another installed model.
 Without `--ai-url`, chat remains unconfigured. The gateway never downloads models.
 
-Replies are limited to 192 generated tokens and a 2048-token context. The backend
-waits up to 150 seconds; the panel waits 180 seconds. Questions are independent:
-the visible transcript is not sent back as conversation memory or saved to PostgreSQL.
+Qwen replies are limited to 192 generated tokens and a 4096-token context. The backend
+waits up to 150 seconds; the panel waits 180 seconds. The gateway retains the last
+six user/assistant turns in RAM and supplies them as bounded dialogue context to
+Qwen routing and replies. This context resets with the gateway and is not saved to
+PostgreSQL. Robot actions still require a valid intent in the current request;
+conversation history is not allowed to invent coordinates or authorize movement.
 Before each question a fixed helper queries active enrolled names in a read-only
 PostgreSQL transaction. Credentials stay in the private config. No face embeddings,
 photos or raw observation records are included. Identity questions such as "Who is
@@ -44,6 +47,9 @@ confidence >= 0.35 and accepted face similarity >= 0.5. The perception matcher a
 enforces its configured runner-up margin. Similarity is not a calibrated probability.
 Replayed, future and stale frames do not renew visibility; a new empty frame clears
 current identities immediately. These checks do not provide face anti-spoofing.
+When ByteTrack IDs are available, the two recognition frames must refer to the
+same temporary track. Track IDs reset with the perception process and are not
+person identities.
 
 "Can you see Sam?", "Who can you see?" and "When did you last see Sam?" use
 deterministic evidence-based responses, avoiding LLM latency for visibility checks.
@@ -53,17 +59,37 @@ since gateway startup; last-seen history is not restored from PostgreSQL.
 Unknown faces remain generic people. Camera outages are unknown visibility, not
 proof that someone is absent. No room/map position can be derived from this feed.
 Other chat questions receive a timestamped world-state snapshot; generated answers
-remain model outputs, not guaranteed facts or live tracking.
+remain model outputs, not guaranteed facts or persistent 3D tracking.
 
-No raw images or microphone audio are sent to Qwen.
+The panel has one **Send** action. Qwen first returns a bounded `text` or `vision`
+route. Text questions continue through the normal project/memory path. A vision
+route takes only the newest `/camera/emeet/image/compressed` JPEG, rejects images
+older than three seconds or larger than 2 MB, and sends one image plus the typed
+question to the Pi's `moondream:latest` model. The image is never added to normal
+text requests. One Qwen or Moondream request runs at a time. Moondream replies are bounded to 32 generated
+tokens and may take roughly one to two minutes on Pi CPU. They are visual model
+estimates, not identity, distance, intent, or authorization evidence.
+
+The panel connects automatically to a loopback-only proxy at
+`ws://127.0.0.1:18443/ws/stream`; `voice_proxy.py` forwards it to the existing Pi
+voice WSS service. **Start speaking** records at most 15 seconds/4 MB in the
+panel and Whisper transcribes it on the Pi. The transcript returns to Foxglove,
+which publishes the same `/station/ai/request` used by typed chat. The station
+Qwen/router and validated navigation path produce the response; Foxglove then
+sends only that grounded text to Pi Piper. Piper returns WAV chunks which the panel plays in order. The PC microphone and speakers
+are used; the Pi does not need either attached. Audio is sent only after the
+operator presses the button, and the panel does not continuously listen or retain
+recordings. No separate voice webpage or certificate acceptance is required.
+The older Pi voice `chat` message still exists for its standalone page, but the
+Foxglove path does not use that independent planner.
+
 General chat cannot issue robot commands or run arbitrary tools. In navigation
 simulation mode the separate navigation_language.py requests schema-constrained
 Qwen proposals for named goals, relative turns and distance movements. Python
 validates them before the PC simulator executes them. Physical execution remains
 disabled. /station/nav/events supplies correlated execution feedback to chat.
 See ../navigation/README.md for supported examples and cancellation behavior.
-The existing Pi VLA node is independent
-and was not modified. Moondream is installed on the Pi but is not connected here.
+The existing Pi VLA node is independent and was not modified.
 
 The station's room map, IMU and movement remain synthetic demo data. Camera and
 audio publishers are independent of this chat integration.
@@ -74,8 +100,8 @@ learned general planner. Chat shows the proposal and /station/ai/plan publishes 
 correlated JSON record with executable=false. No executor consumes it. Unrelated
 questions publish plan=null. Other physical requests are discussed by Qwen only.
 
-Next integration stages: speech-to-text -> existing AI request topic; perception
-and localization -> timestamped validated world state; task executive -> Nav2 ROS
+Next integration stages: perception and localization -> timestamped validated
+world state; task executive -> Nav2 ROS
 actions with result/cancellation handling; base controller -> ESP32 velocity control.
 Manipulation is deferred. A VLA policy is a separate later option requiring suitable
 robot data and validation, not a replacement for memory retrieval or Nav2.
