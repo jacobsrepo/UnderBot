@@ -1,8 +1,13 @@
 # Working on UnderBot
 
-Use a feature branch for each change and keep commits focused. The active robot
-description is R09 under `models/r09/underbot_description`; do not add another
-robot model without documenting why it is needed.
+Use a GitHub issue and a short-lived feature branch for each change. Keep
+commits focused, open a pull request, and obtain a teammate review before the
+weekly integration meeting. The complete collaboration flow is documented in
+`docs/TEAM_WORKFLOW.md`.
+
+The active robot description is R09 under
+`models/r09/underbot_description`; do not add another robot model without
+documenting why it is needed. Do not push directly to `main`.
 
 ## Editing and checks
 
@@ -18,6 +23,11 @@ robot model without documenting why it is needed.
   the Pixi task in `robot_station` on Windows.
 - Before committing: run `git diff --check`, then inspect `git diff` and
   `git status`.
+
+GitHub also runs portable Python tests and the Foxglove extension build on pull
+requests. ROS 2, native Gazebo, database, live-camera, Pi, and hardware checks
+must still be run in the documented local environment when the change affects
+them.
 
 Preserve documented topic names, units, frames, and JSON formats, or update all
 producers and consumers together. Report measured state separately from command

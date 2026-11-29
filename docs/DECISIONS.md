@@ -79,3 +79,17 @@ safety property. Use a short status of Accepted, Superseded, or Proposed.
   supplied to an AI.
 - **Reason:** Natural model routing avoids UI model selection while bounded sensor
   capture keeps compute use, evidence, and failure states understandable.
+
+## D009: Use a modular monorepo while interfaces are evolving
+
+- **Status:** Accepted
+- **Decision:** Keep the active robot description, Pi/ROS software, perception,
+  station, navigation, and simulation in this repository with path-based
+  ownership. Contributors use GitHub issues, short-lived branches, reviewed pull
+  requests, and a protected `main` branch. Split a component only after it has a
+  distinct maintained runtime, versioned interfaces, independent validation,
+  and an independent release need.
+- **Reason:** The current components share the R09 model and rapidly evolving
+  ROS and hardware contracts. Keeping them together makes cross-component
+  changes reviewable and testable without copying models or coordinating
+  several repository releases.

@@ -1,0 +1,56 @@
+name: Subsystem task
+description: Plan a concrete piece of UnderBot work with an owner and acceptance checks.
+title: "[Task] "
+labels: ["type: task"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Subsystem
+      options:
+        - Raspberry Pi / ROS 2
+        - STM32 / low-level control
+        - R09 modelling
+        - Simulation / learning
+        - Navigation / fleet
+        - Perception / AI
+        - Foxglove / base station
+        - Documentation / integration
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Concrete outcome
+      description: State what will exist or work when this task is complete.
+      placeholder: The Raspberry Pi starts the camera node at boot and reports a bounded health status.
+    validations:
+      required: true
+  - type: textarea
+    id: interfaces
+    attributes:
+      label: Inputs, outputs, and interfaces
+      description: List topics, messages, frames, units, files, hardware pins, or protocols affected.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Give observable checks a reviewer can repeat.
+      placeholder: |
+        - [ ] Unit or simulation test passes
+        - [ ] Failure and timeout behavior is demonstrated
+        - [ ] Documentation is updated
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and blockers
+      description: Name required hardware, measurements, other issues, or decisions.
+  - type: input
+    id: owner
+    attributes:
+      label: Proposed owner
+      placeholder: "@github-username"

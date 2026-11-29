@@ -1,0 +1,55 @@
+name: Pull request checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install portable test dependencies
+        run: python -m pip install numpy pillow
+      - name: Compile Python sources
+        run: python -m compileall -q robot_station perception navigation simulation models/r09/underbot_description/scripts
+      - name: Run portable station tests
+        working-directory: robot_station
+        run: >-
+          python -m unittest -v
+          test_ai_backend test_fleet test_navigation test_project_knowledge
+          test_robot_brain test_world_state
+      - name: Run portable tracking tests
+        working-directory: perception
+        run: python -m unittest -v test_tracking
+
+  foxglove:
+    name: Foxglove extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: robot-station-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: robot-station-extension/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint:ci
+      - run: npx tsc --noEmit

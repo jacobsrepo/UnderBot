@@ -1,0 +1,46 @@
+name: Bug report
+description: Report reproducible incorrect behavior in an UnderBot component.
+title: "[Bug] "
+labels: ["type: bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Subsystem
+      options:
+        - Raspberry Pi / ROS 2
+        - STM32 / low-level control
+        - R09 modelling
+        - Simulation / learning
+        - Navigation / fleet
+        - Perception / AI
+        - Foxglove / base station
+        - Documentation / integration
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      placeholder: Include commands, branch/commit, operating system, hardware, and relevant logs.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Data source
+      description: State whether the result is physical, simulated, replayed, or manually entered.
+    validations:
+      required: true

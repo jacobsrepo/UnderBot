@@ -33,6 +33,7 @@ physical robot performance.
 - [Gazebo simulation](simulation/gazebo/README.md)
 - [ROS/Foxglove station](robot_station/README.md)
 - [Authenticated team dashboard access](docs/TEAM_ACCESS.md)
+- [Team contribution and weekly integration workflow](docs/TEAM_WORKFLOW.md)
 - [Perception](perception/README.md)
 
 Dependencies, credentials, recordings, local databases, generated simulation
