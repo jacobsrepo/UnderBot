@@ -64,6 +64,10 @@ evidence; `ROS_INTERFACES.md` records the live interface contract.
 - The current `robot_station/deploy-pi.ps1` file list is stale: it omits modules
   imported by `gateway.py`. The station should not be considered reproducibly
   deployed until the manifest and Pi dependencies are corrected.
+- Direct vulnerable pins in the Pi memory environment have patched candidate
+  versions. Windows imports and Pillow's Python 3.12 ARM64 wheel were checked,
+  but the revised environment still needs an isolated Pi install, `pip check`,
+  and memory verification because SSH authentication was unavailable.
 
 ## Not implemented
 
