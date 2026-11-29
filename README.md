@@ -21,6 +21,7 @@ physical robot performance.
 
 ## Start here
 
+- [Beginner code walkthrough and data flows](docs/CODE_WALKTHROUGH.md)
 - [Architecture and component boundaries](docs/ARCHITECTURE.md)
 - [Current implementation status](docs/STATUS.md)
 - [ROS 2 topic and interface contract](docs/ROS_INTERFACES.md)
@@ -31,10 +32,16 @@ physical robot performance.
 - [Validation status](docs/VALIDATION.md)
 - [PyBullet simulation](simulation/pybullet/README.md)
 - [Gazebo simulation](simulation/gazebo/README.md)
+- [Choosing a simulator](simulation/README.md)
 - [ROS/Foxglove station](robot_station/README.md)
 - [Authenticated team dashboard access](docs/TEAM_ACCESS.md)
 - [Team contribution and weekly integration workflow](docs/TEAM_WORKFLOW.md)
 - [Perception](perception/README.md)
+
+New contributors should read the beginner walkthrough, choose one component,
+and follow its README and tests. Python files named `start.py` are process
+launchers; files named `test_*.py` describe expected behavior. Generated data,
+machine-specific configuration, and private credentials do not belong in Git.
 
 Dependencies, credentials, recordings, local databases, generated simulation
 data, and installed applications are excluded from Git. Hardware forwarding is
