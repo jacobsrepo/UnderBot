@@ -1,50 +1,55 @@
-ï»¿# Working on UnderBot
+# Working on UnderBot
 
-## Branch workflow
+Use a GitHub issue and a short-lived feature branch for each change. Keep
+commits focused, open a pull request, and obtain a teammate review before the
+weekly integration meeting. The complete collaboration flow is documented in
+`docs/TEAM_WORKFLOW.md`.
 
-`main` is the consolidated baseline. Historical development branches remain intact. Use a feature branch for new work and open a pull request to `main`:
-
-```sh
-git fetch origin
-git switch main
-git pull --ff-only
-git switch -c feature/your-change
-```
-
-Keep each implementation in its documented component folder. See [the project map](docs/PROJECT_MAP.md) before changing shared ROS topics or choosing a robot model. Imported desktop, ROS and website snapshots retain their own setup instructions and are not automatically deployed from this repository.
-
-Do not have all eight people push directly to the same branch. Agree who owns
-geometry, joints, sensor drivers, base control, navigation, perception,
-communications/AI, and the station UI. Small pull requests reduce overlap.
+The active robot description is R09 under
+`models/r09/underbot_description`; do not add another robot model without
+documenting why it is needed. Do not push directly to `main`.
 
 ## Editing and checks
 
-- Geometry and joints: edit `compact_lab_rover/build_model.py`, regenerate with
-  `pixi run build-model`, then inspect the result using `pixi run view`.
-- Dashboard arrangement: edit `robot_station/build_layout.py`, run it, then import
-  `underbot-station.json` into Foxglove. Desktop export format is required.
-- Extension: run `npm ci`, `npm run build`, and `npx tsc --noEmit` inside
-  `robot-station-extension`; install locally and verify against the synthetic demo.
-- Gateway: run `python -m unittest test_gateway -v` in sourced ROS 2 Jazzy, or
-  `pixi run test` inside `robot_station` on Windows.
-- Before committing: `git diff --check`; inspect `git diff` and `git status`.
+- Robot geometry and joints: edit the R09 URDF/Xacro and meshes under
+  `models/r09/underbot_description`, then load the result in PyBullet and Gazebo.
+- PyBullet dynamics: work in `simulation/pybullet` and run its unit tests.
+- Gazebo worlds, demonstrations, and controls: work in `simulation/gazebo`.
+- Foxglove layout: edit `robot_station/build_layout.py`, regenerate the layout,
+  and verify it against the station demo.
+- Foxglove extension: run `npm ci`, `npm run build`, and `npx tsc --noEmit` in
+  `robot-station-extension`.
+- ROS gateway: run `python -m unittest test_gateway -v` in ROS 2 Jazzy, or use
+  the Pixi task in `robot_station` on Windows.
+- Before committing: run `git diff --check`, then inspect `git diff` and
+  `git status`.
 
-Preserve the documented topic names, units, frames and JSON request/response
-formats or update both producers and consumers together. Report actual sensor
-state separately from requests. Never represent synthetic messages as live data.
-Keep hardware forwarding disabled until controller integration is reviewed.
+GitHub also runs portable Python tests and the Foxglove extension build on pull
+requests. ROS 2, native Gazebo, database, live-camera, Pi, and hardware checks
+must still be run in the documented local environment when the change affects
+them.
 
-Use environment variables or local ignored configuration for credentials. Do not
-commit API keys, passwords, SSH keys, recordings, dependencies or machine caches.
-The Pi username/address in the docs are deployment defaults, not credentials;
-change the launcher/deployment parameters for your own machine.
+Preserve documented topic names, units, frames, and JSON formats, or update all
+producers and consumers together. Report measured state separately from command
+requests. Never label synthetic messages as live robot data. Keep physical
+hardware forwarding disabled until controller interfaces, limits, watchdogs,
+and stop behavior have been verified.
 
-## Next integration work
+Use environment variables or ignored local configuration for credentials. Do
+not commit keys, passwords, recordings, dependencies, generated output, or
+machine caches.
 
-1. Select the robot revision and measured physical assumptions for MATLAB/Simulink modelling.
-2. Reconcile `/station/...` and `/underbot/...` topic contracts before connecting alternate stacks.
-3. Integrate measured sensor/controller interfaces, watchdogs and command arbitration.
-4. Validate real localization/navigation independently of the sample-map demonstration.
-5. Decide ownership and update paths for the imported website and model snapshots.
+## Current integration priorities
 
-Preserve every independent development line until its replacement has been tested and agreed. The simulation and UI demonstrations do not establish physical robot capabilities.
+1. Measure the R09 robot and replace estimated masses, inertias, limits, and
+   actuator performance.
+2. Add a coordinated end-effector trajectory interface and demonstration
+   recorder for pick-and-place data.
+3. Validate contact, grasping, and collision behavior in Gazebo.
+4. Define and test the Pi-to-controller command and telemetry contract before
+   enabling the physical robot.
+5. Reuse the same task-level commands in simulation and on hardware, with a
+   hardware-specific low-level controller underneath.
+
+The simulation and station demonstrations establish software behavior only;
+physical capability requires measurement and hardware tests.

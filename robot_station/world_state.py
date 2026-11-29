@@ -25,24 +25,38 @@ class WorldState:
             if not isinstance(objects, list) or len(objects) > 200:
                 return False
             ready = data.get('recognition_state') == 'ready'
-            names, labels = {}, []
+            names, labels, tracks = {}, [], []
             for obj in objects:
                 label = obj.get('label')
                 confidence = float(obj.get('confidence', 0))
                 if not isinstance(label, str) or not math.isfinite(confidence) or confidence < 0.35:
                     continue
                 labels.append(label[:80])
+                track_id = obj.get('track_id')
+                if (isinstance(track_id, int) and not isinstance(track_id, bool)
+                        and 0 <= track_id <= 1_000_000_000):
+                    tracks.append({'track_id': track_id, 'label': label[:80],
+                                   'confidence': round(confidence, 3)})
+                else:
+                    track_id = None
                 identity = obj.get('identity')
                 if label == 'person' and ready and isinstance(identity, dict):
                     name, score = identity.get('name'), float(identity.get('similarity', 0))
                     if isinstance(name, str) and 0 < len(name) <= 120 and math.isfinite(score) and 0.5 <= score <= 1.001:
-                        names[name] = score
+                        names[name] = (score, track_id)
             with self.lock:
                 if self.frame and captured <= self.frame['captured']:
                     return False  # Replayed or out-of-order frames cannot renew evidence.
-                confirmed = [name for name in names if name in self.previous
-                             and 0 < captured - self.previous[name] <= self.max_age]
-                self.previous = {name: captured for name in names}
+                confirmed = []
+                for name, (_, track_id) in names.items():
+                    previous = self.previous.get(name)
+                    if not previous or not 0 < captured - previous[0] <= self.max_age:
+                        continue
+                    previous_track = previous[1]
+                    if track_id is None or previous_track is None or track_id == previous_track:
+                        confirmed.append(name)
+                self.previous = {name: (captured, track_id)
+                                 for name, (_, track_id) in names.items()}
                 self.seen = {name: value for name, value in self.seen.items() if mono - value[1] <= 600}
                 for name in confirmed:
                     self.seen[name] = (captured, mono)
@@ -50,7 +64,7 @@ class WorldState:
                     self.seen = dict(sorted(self.seen.items(), key=lambda item: item[1][1])[-100:])
                 self.frame = {'captured': captured, 'received': mono, 'labels': labels,
                               'confirmed_names': confirmed, 'candidate_names': list(names),
-                              'recognition_ready': ready}
+                              'recognition_ready': ready, 'tracks': tracks}
             return True
         except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
             return False
@@ -72,6 +86,8 @@ class WorldState:
                     'confirmed_names': frame['confirmed_names'] if fresh else [],
                     'candidate_names': frame['candidate_names'] if fresh else [],
                     'objects': frame['labels'] if fresh else [],
+                    'visible_tracks': frame['tracks'] if fresh else [],
+                    'tracked_object_count': len(frame['tracks']) if fresh else 0,
                     'last_seen_seconds_ago': recent,
                     'history_scope': 'confirmed observations since station startup, up to 10 minutes',
                     'positions_available': False}

@@ -1,0 +1,93 @@
+# Project status
+
+Last reviewed: 2026-11-29.
+
+This is the concise implementation ledger. `VALIDATION.md` records validation
+evidence; `ROS_INTERFACES.md` records the live interface contract.
+
+## Implemented
+
+- R09 is the active robot description, with URDF/Xacro, meshes, joint limits,
+  collision geometry, inertial estimates, and simulator configuration.
+- PyBullet imports the portable R09 model and checks joints, limits, dynamics,
+  and gripper coupling.
+- Native Windows Gazebo loads R09, runs physics, accepts coordinated arm targets,
+  performs bounded position inverse kinematics, and records/replays
+  pick-and-place demonstrations.
+- The ROS 2/Foxglove station publishes bounded command/status interfaces, world
+  state, AI request/response messages, and synthetic telemetry for UI testing.
+- A compact Turtle project knowledge graph is supplied to the conversational AI
+  so it can explain verified components, relationships, repositories, documents,
+  and their implementation status.
+- Static-map navigation and two-robot fleet demonstrations implement planning,
+  collision guards, cancellation, deadlines, correlated events, and selected
+  per-robot manual velocity control in the Foxglove panel.
+- Camera publication, YOLO object/pose inference, annotated images, optional
+  audio, local recognition-memory integration, and optional session-local
+  ByteTrack multi-object tracking are implemented. Foxglove can release and
+  resume the workstation camera; inference idles while capture is off.
+- The combined Windows fleet launcher starts the live camera, inference,
+  recognition database, two-robot fleet demo, and Foxglove bridge on port 8767;
+  it refreshes relocation-sensitive private database paths at startup.
+- Authenticated team dashboard access is configured over Tailscale. Foxglove
+  Bridge binds to the workstation's tailnet address, and a restricted firewall
+  rule admits port 8767 only from Tailscale addresses. The navigation dashboard
+  is shared as a Foxglove organization layout.
+- The Raspberry Pi local PostgreSQL memory store and synchronization service
+  were deployed and checked with stored images. Offline queue recovery was
+  exercised.
+- Foxglove has bounded use of all three Pi AI paths: Qwen routes typed questions
+  to text or Moondream camera reasoning, and push-to-talk provides
+  Whisper/Qwen/Piper conversation with streamed speech playback.
+
+## Partly implemented or not fully validated
+
+- ByteTrack is integrated for the stationary workstation camera, but live ID
+  stability, crossing-person behavior, moving-camera behavior, and Pi performance
+  still require measured validation.
+- Pi camera and continuous recognition nodes have launch scripts, but live Pi
+  camera throughput and Foxglove display have not been validated.
+- Ollama/Qwen integration exists through the station gateway, but availability
+  depends on the Pi, SSH/Tailscale connectivity, and the local model service.
+- Moondream runs on Pi CPU and can take roughly one to two minutes per image.
+  Live camera-description accuracy and latency still require measured validation.
+- Foxglove microphone-to-Whisper transcription is operator-validated. The
+  transcript now uses the station ROS AI/navigation path, and the resulting text
+  returns through the loopback proxy to Pi Piper; speak-only output was validated.
+- The station keeps six recent dialogue turns in volatile memory for conversational
+  references. Validated robot commands still use only the current request.
+- Assisted Gazebo pick-and-place can complete using a detachable grasp
+  constraint. The grasp is deliberately nonphysical and is not a contact-only
+  manipulation result.
+- Gazebo demonstrations are training-data infrastructure. No imitation-learning
+  policy has been trained or deployed.
+- The current `robot_station/deploy-pi.ps1` file list is stale: it omits modules
+  imported by `gateway.py`. The station should not be considered reproducibly
+  deployed until the manifest and Pi dependencies are corrected.
+
+## Not implemented
+
+- Physical T12 base control or measured odometry.
+- Physical arm and gripper control or joint feedback.
+- MCU firmware/protocol, controller acknowledgements, hardware watchdog, fault
+  path, and verified stop behavior.
+- Production sensor calibration, localization, SLAM, and Nav2 integration.
+- Gazebo-to-ROS integration for the current native Windows simulation.
+- Shared arbitration for manual, navigation, imitation-learning, and stop
+  commands.
+- A trained imitation-learning or reinforcement-learning policy.
+- A verified sim-to-real transfer process.
+
+## Current priorities
+
+1. Repair the Pi deployment manifest and define boot services for the station,
+   perception, robot description, and future hardware adapters.
+2. Define one versioned command/state contract shared by simulation and physical
+   adapters, including sequence IDs, deadlines, acknowledgements, faults, and
+   cancellation.
+3. Identify and measure the physical base, arm, gripper, sensors, controllers,
+   electrical limits, joint zeros, directions, and safe ranges.
+4. Add a ROS adapter for Gazebo so the same task-level interface can be tested
+   before hardware forwarding is enabled.
+5. Improve contact and grasp behavior, then collect synchronized demonstrations
+   only after observation/action schemas and success criteria are fixed.

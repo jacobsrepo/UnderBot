@@ -1,0 +1,8 @@
+# UnderBot's low-rate stationary-camera baseline. Values are frame counts.
+tracker_type: bytetrack
+track_high_thresh: 0.35
+track_low_thresh: 0.10
+new_track_thresh: 0.35
+track_buffer: 6
+match_thresh: 0.8
+fuse_score: true

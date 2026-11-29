@@ -4,6 +4,7 @@ import os
 IMAGE_TOPIC = '/camera/emeet/image/compressed'
 ANNOTATED_TOPIC = '/perception/emeet/annotated/compressed'
 OBJECT_TOPIC = '/perception/emeet/objects'
+TRACK_TOPIC = '/perception/emeet/tracks'
 POSE_TOPIC = '/perception/emeet/poses'
 STATUS_TOPIC = '/perception/emeet/status'
 LATENCY_TOPIC = '/perception/emeet/latency_ms'

@@ -16,7 +16,7 @@ if(-not ($processes | Where-Object { $_.CommandLine -match 'pi_comms\.py' })){
  Start-Process -WindowStyle Hidden $pixi -ArgumentList @('run','--manifest-path',('"'+$root+'\pixi.toml"'),'python','pi_comms.py') -WorkingDirectory $root -RedirectStandardOutput "$root\comms.log" -RedirectStandardError "$root\comms-errors.log"
 }
 if(-not ($processes | Where-Object { $_.CommandLine -match '(^|[\\\s\"])start\.py([\s\"]|$)' })){
- Start-Process -WindowStyle Hidden $pixi -ArgumentList @('run','--manifest-path',('"'+$root+'\pixi.toml"'),'start','--memory-config',('"'+$root+'\.private\edge-test.json"')) -WorkingDirectory $root -RedirectStandardOutput "$root\live.log" -RedirectStandardError "$root\live-errors.log"
+ Start-Process -WindowStyle Hidden $pixi -ArgumentList @('run','--manifest-path',('"'+$root+'\pixi.toml"'),'start-tracking','--memory-config',('"'+$root+'\.private\edge-test.json"')) -WorkingDirectory $root -RedirectStandardOutput "$root\live.log" -RedirectStandardError "$root\live-errors.log"
 }
 if($Microphone -and -not ($processes | Where-Object { $_.CommandLine -match 'audio_node\.py' })){
  Write-Host 'Starting live headset microphone. Panel mute controls playback; use Stop Headset Mic.cmd to stop capture.'

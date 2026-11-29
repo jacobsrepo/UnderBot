@@ -1,27 +1,38 @@
-# Consolidation validation ? 2026-10-18
+# Validation status
 
-Passed:
-- Existing station suite: 60 tests covering gateway bounds/watchdog, navigation planning/execution/cancellation, language constraints, AI backend, memory responses and world-state freshness. Run with the installed ROS environment: `pixi run --manifest-path D:/Robotics/rviz2-jazzy/pixi.toml python -m unittest discover -s robot_station -p "test_*.py" -v`.
-- Perception unit tests: 5 audio-device and face-matching tests (`python -m unittest test_pi_audio_device test_memory.Matching -v` from perception).
-- Foxglove extension: `npm run build` and `tsc --noEmit`.
-- Existing `hardware/electrical/check_schematic_r05.py` connectivity assertions. This does not revalidate electronics, thermal performance, current ratings or other revisions.
+## Verified locally
 
-Scope:
-- Live database integration tests were not run: they require private database configuration and are not necessary for source organization.
-- Robot services, microphone/camera capture and hardware actuation were not restarted or exercised.
-- Imported historical desktop/ROS stacks are preserved as independent implementations; no end-to-end integration or physical robot capability is claimed.
-- MATLAB/Simulink modelling and simulation have not started.
+- The active R09 portable URDF imports into PyBullet and passes its model,
+  gripper-coupling, limit, and fixed-base tests.
+- Native Windows Gazebo Harmonic loads R09 and runs headless physics.
+- Gazebo joint controls move simulated joints and report measured state.
+- Coordinated arm targets, bounded position inverse kinematics, demonstration
+  validation, and replay logic pass the local automated tests.
+- The ROS/Foxglove station publishes ROS 2 demo topics and accepts its bounded
+  station command topic.
+- The R09 fleet loader, planner, namespaced frames, collision guards, mission
+  execution, cancellation, and deadlines pass 17 automated tests.
+- The optional ByteTrack path loads its checked-in tracker configuration and publishes
+  synchronized camera, annotation, detection, track, and pose messages. A
+  20-second live check received 300 camera frames and 65 fully synchronized
+  perception sets with tracking enabled. Twenty focused tracking/world-state
+  tests pass.
+- After removing incompatible Windows OpenMP paths, a person-visible 15-second
+  check received 223 camera frames and 31 synchronized perception sets with one
+  stable active track. Processing continued beyond 100 tracked frames without
+  another native-runtime abort.
 
-Additional consolidation checks:
-- Website lint/build and all 5 Playwright browser tests passed from `website/`.
-- Website model sync reproduced the bundled R08 assets without changes and retained upstream commit 3f28a65.
-- Cortex's 2 isolated memory tests passed; Python 3.14 reported existing unclosed-SQLite resource warnings in those historical tests. No live memory database was used.
-- All 174 Python/FreeCAD files present at initial import parsed successfully; final syntax and source-preservation counts are recorded in CONSOLIDATION_CHECK.json.
-- R08 model validation: PASS, no errors/warnings, 23 links and 22 joints.
-- R09 model validation: no errors, 23 links and 22 joints; review note that base_link.stl visual shells touch at four nonmanifold edges. It is not a unioned physics solid. Collision/dynamics choices need review for the MATLAB task.
-- The fresh-checkout navigation loader now falls back to the bundled map; three regression tests cover repository, installed and missing-data cases. Existing installed-map precedence is retained.
-- Snapshot source trees matched upstream exactly before the documented website path adaptation. Original commits are preserved in merge ancestry.
+## Not yet validated
 
-Model validator reports from this run are stored in the local consolidation backup folder. Historical per-model reports remain unmodified. The validators need an activated Pixi environment for numerical-library DLLs on this PC.
+- Physical motor, arm, gripper, T12, LiDAR, encoder, or emergency-stop control.
+- Gazebo-to-ROS integration for the current native Windows world.
+- Payload, torque, balance, grasp robustness, self-collision, friction, backlash,
+  or sim-to-real accuracy.
+- A repeatable contact-only pick-and-place. The assisted Gazebo task completes,
+  but its detachable grasp constraint is deliberately reported as nonphysical.
+  No imitation-learning policy has been trained.
+- Multi-person track stability, crossing-person ID switches, moving-camera
+  behavior, and Raspberry Pi tracking throughput.
 
-Final checks: 182 Python/FreeCAD sources parsed; all five imported snapshots retained every original file with only the two documented website adaptations. The navigation demo initialized successfully on isolated ROS domain 221 with its bundled 200 x 200 map and two landmarks. No live controller was connected.
+Passing software tests means the interfaces behave as specified; it does not
+establish real-robot safety or performance.

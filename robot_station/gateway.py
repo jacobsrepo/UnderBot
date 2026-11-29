@@ -4,15 +4,19 @@ import math
 import time
 import queue
 import threading
-from ai_backend import chat
+from collections import deque
+from ai_backend import chat, route, vision
 from robot_brain import memory_snapshot, identity_answer, fetch_plan
 from world_state import WorldState, visibility_answer
 from navigation_core import navigation_intent
+from fleet_core import fleet_intent
 from navigation_language import candidate_request, interpret, describe_intent
+from project_knowledge import knowledge_snapshot
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from std_msgs.msg import String
+from sensor_msgs.msg import CompressedImage
 from rclpy.qos import qos_profile_sensor_data
 
 
@@ -36,12 +40,20 @@ class StationGateway(Node):
         self.declare_parameter('command_timeout', 0.35)
         self.declare_parameter('ai_url', '')
         self.declare_parameter('ai_model', 'qwen2.5:1.5b')
+        self.declare_parameter('vision_model', 'moondream:latest')
         self.declare_parameter('memory_python', '')
         self.declare_parameter('memory_config', '')
+        self.declare_parameter('knowledge_path', '')
         self.memory_python = self.get_parameter('memory_python').value
         self.memory_config = self.get_parameter('memory_config').value
+        self.project_knowledge = knowledge_snapshot(self.get_parameter('knowledge_path').value)
         self.ai_url = self.get_parameter('ai_url').value
         self.ai_model = self.get_parameter('ai_model').value
+        self.vision_model = self.get_parameter('vision_model').value
+        self.latest_image = None
+        self.latest_image_at = 0.0
+        self.dialogue = deque(maxlen=12)
+        self.pending_prompts = {}
         self.ai_busy = False
         self.ai_results = queue.Queue(maxsize=1)
         self.ai_state = 'configured; awaiting first request' if self.ai_url else 'not configured'
@@ -68,6 +80,7 @@ class StationGateway(Node):
         self.create_subscription(String, '/station/nav/events', self.on_navigation_event, 10)
         self.world_pub = self.create_publisher(String, '/station/ai/world_state', 10)
         self.create_subscription(String, '/perception/emeet/objects', self.on_objects, qos_profile_sensor_data)
+        self.create_subscription(CompressedImage, '/camera/emeet/image/compressed', self.on_image, qos_profile_sensor_data)
         # Only create a motor-output publisher when explicitly enabled.
         self.output = self.create_publisher(Twist, '/station/guarded_cmd_vel', 10) if self.enabled else None
         self.create_subscription(Twist, '/station/cmd_vel', self.on_command, 10)
@@ -92,6 +105,12 @@ class StationGateway(Node):
             self.world.update(json.loads(msg.data))
         except (ValueError, TypeError):
             return
+
+    def on_image(self, msg):
+        data = bytes(msg.data)
+        if 0 < len(data) <= 2_000_000:
+            self.latest_image = data
+            self.latest_image_at = time.monotonic()
 
     def on_navigation(self, msg):
         try:
@@ -137,6 +156,9 @@ class StationGateway(Node):
             request = json.loads(msg.data)
             if not isinstance(request.get('id'), str) or not isinstance(request.get('text'), str):
                 return
+            vision_requested = request.get('vision')
+            if vision_requested is not None and not isinstance(vision_requested, bool):
+                return
             if not 1 <= len(request['id']) <= 128 or not 1 <= len(request['text'].strip()) <= 2000:
                 return
             if request['text'].strip().lower().rstrip('.!') in ('stop','stop navigation','cancel','cancel navigation','stop moving') and self.nav_request:
@@ -147,26 +169,46 @@ class StationGateway(Node):
                 self.reply(request['id'], False, 'AI is busy; retry after the current reply.' if self.ai_busy else 'AI backend is not configured.')
                 return
             self.ai_busy = True
+            self.pending_prompts[request['id']] = request['text'].strip()
             self.ai_state = 'generating'
-            self.reply(request['id'], True, 'Checking robot memory and preparing a reply...', final=False)
-            threading.Thread(target=self.run_chat, args=(request['id'], request['text'], self.command_epoch), daemon=True).start()
+            activity = ('Looking at the latest camera frame...' if vision_requested is True else
+                        'Checking robot memory and preparing a reply...' if vision_requested is False else
+                        'Qwen is selecting the appropriate model...')
+            self.reply(request['id'], True, activity, final=False,
+                       model=self.vision_model if vision_requested else self.ai_model)
+            threading.Thread(target=self.run_chat, args=(request['id'], request['text'], self.command_epoch, vision_requested), daemon=True).start()
         except (ValueError, TypeError, AttributeError):
             return
 
-    def reply(self, request_id, ok, text, final=True):
+    def reply(self, request_id, ok, text, final=True, model=None):
         self.response.publish(String(data=json.dumps({'id': request_id, 'ok': ok,
-            'text': text, 'final': final, 'model': self.ai_model})))
+            'text': text, 'final': final, 'model': model or self.ai_model})))
 
-    def run_chat(self, request_id, prompt, epoch=None):
+    def run_chat(self, request_id, prompt, epoch=None, vision_requested=False):
         try:
             if epoch is None:epoch=self.command_epoch
+            if vision_requested is None:
+                try:
+                    vision_requested = route(self.ai_url, self.ai_model, prompt,
+                                             history=list(self.dialogue)[-6:]) == 'vision'
+                except Exception as error:
+                    self.get_logger().warning(
+                        f'Qwen routing failed ({type(error).__name__}: {error}); using grounded text path.')
+                    vision_requested = False
+            if vision_requested:
+                if self.latest_image is None or time.monotonic()-self.latest_image_at >= 3:
+                    self.ai_results.put((request_id, False, 'No fresh camera frame is available. Turn the camera on and retry.', None, self.vision_model)); return
+                answer = vision(self.ai_url, self.vision_model, prompt, self.latest_image)
+                self.ai_results.put((request_id, True, answer, None, self.vision_model)); return
             nav=self.navigation if time.monotonic()-self.navigation_at<3 else None
             parser_error=None
             try:
-                intent=navigation_intent(prompt,nav.get('landmarks',{}) if nav else {})
+                intent=fleet_intent(prompt,nav.get('landmarks',{})) if nav and nav.get('fleet') else None
+                if intent is None:
+                    intent=navigation_intent(prompt,nav.get('landmarks',{}) if nav else {})
             except ValueError as exc:
                 intent=None;parser_error=str(exc)
-                if any(marker in parser_error for marker in ('at most','cannot be replaced','one turn direction')):
+                if (nav and nav.get('fleet')) or any(marker in parser_error for marker in ('at most','cannot be replaced','one turn direction')):
                     self.ai_results.put((request_id,True,parser_error,None));return
             if not intent and candidate_request(prompt) and self.mode=='demo' and nav:
                 try:
@@ -190,7 +232,8 @@ class StationGateway(Node):
                     answer='Saved simulation waypoints (map metres):\n'+'\n'.join(f'{name}: {xy[0]:.2f}, {xy[1]:.2f}' for name,xy in nav.get('landmarks',{}).items())
                     self.ai_results.put((request_id,True,answer,None));return
                 plan={'type':'navigation_simulation','request':intent,'hardware_executable':False,'epoch':epoch}
-                self.ai_results.put((request_id,True,'Simulation plan: '+describe_intent(intent)+'. Sending it for map validation and execution.',plan));return
+                robot_label=(intent.get('robot_id','robot_1')+': ') if nav.get('fleet') and intent['action'] != 'team_mission' else ''
+                self.ai_results.put((request_id,True,'Simulation plan: '+robot_label+describe_intent(intent)+'. Sending it for map validation and execution.',plan));return
             memory = memory_snapshot(self.memory_python, self.memory_config)
             if not memory.get('available'):
                 self.get_logger().warning('Memory lookup unavailable: ' + memory.get('error_code', 'not_configured_or_stale'))
@@ -208,10 +251,14 @@ class StationGateway(Node):
                               context={'memory': memory, 'comms': self.comms_state,
                                        'world_state': world,
                                        'navigation_simulation': nav,
+                                       'project_knowledge': self.project_knowledge,
+                                       'recent_dialogue': list(self.dialogue),
                                        'execution_enabled': False})
             result = (request_id, True, answer, plan)
-        except Exception:
-            result = (request_id, False, 'Qwen could not reply. Check that the Pi is online, Ollama is running, and the base SSH tunnel is connected; then retry.', None)
+        except Exception as error:
+            name = self.vision_model if vision_requested else self.ai_model
+            self.get_logger().error(f'AI request failed in {name}: {type(error).__name__}: {error}')
+            result = (request_id, False, f'{name} could not reply. Check that the Pi, Ollama, and SSH tunnel are available; then retry.', None, name)
         self.ai_results.put(result)
 
     def drain_chat(self):
@@ -220,11 +267,15 @@ class StationGateway(Node):
         except queue.Empty:
             return
         self.ai_busy = False
-        self.ai_state = 'ready' if result[1] else 'unavailable; retry to reconnect'
+        self.ai_state = 'ready' if result[1] else 'configured; last request failed'
         if result[3] and result[3].get('type')=='navigation_simulation':
             if result[3].get('epoch')!=self.command_epoch or time.monotonic()-self.navigation_at>=3:
                 result=(result[0],True,'This movement request was cancelled or the simulation connection expired; it was not executed.',None)
-        self.reply(*result[:3])
+        self.reply(*result[:3], model=result[4] if len(result) > 4 else self.ai_model)
+        prompt = self.pending_prompts.pop(result[0], None)
+        if prompt:
+            self.dialogue.append({'role': 'user', 'content': prompt})
+            self.dialogue.append({'role': 'assistant', 'content': result[2]})
         if result[3] and result[3].get('type')=='navigation_simulation' and self.nav_request:
             self.nav_request.publish(String(data=json.dumps({**result[3]['request'],'request_id':result[0]})))
         # Publish a correlated non-executable record for every request, clearing stale proposals.
@@ -241,6 +292,7 @@ class StationGateway(Node):
             'mode': self.mode, 'hardware_enabled': self.enabled,
             'comms': self.comms_state if time.monotonic() - self.comms_at < 3 else 'adapter not connected',
             'ai': f'{self.ai_model}: {self.ai_state}',
+            'vision': self.vision_model,
             'last_request': self.last_request,
         })))
 
