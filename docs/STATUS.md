@@ -47,10 +47,11 @@ evidence; `ROS_INTERFACES.md` records the live interface contract.
   still require measured validation.
 - Pi camera and continuous recognition nodes have launch scripts, but live Pi
   camera throughput and Foxglove display have not been validated.
-- The LM Studio migration is covered by bounded request and parser tests, but a
-  live reply still requires `AMBRO_PC`, Tailscale, port `1234`, and the configured
-  `qwen/qwen3.5-9b` model. Those endpoints were unreachable from the maintainer
-  workstation during migration and still require end-to-end validation.
+- The LM Studio migration is covered by bounded request and parser tests. A live
+  `qwen/qwen3.5-9b` text completion, strict-schema completion, and correlated
+  ROS `/station/ai/request` to `/station/ai/response` exchange were validated
+  through `AMBRO_PC` over Tailscale on 2026-11-30. Continued availability still
+  depends on that workstation, port `1234`, and the loaded model.
 - The configured Qwen model now receives explicit single-image requests through
   LM Studio. Live camera-description accuracy, compatibility, and latency still
   require measured validation.
