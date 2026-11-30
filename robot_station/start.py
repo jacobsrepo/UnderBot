@@ -39,7 +39,8 @@ def main():
     parser.add_argument("--address", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--ai-url", default="")
-    parser.add_argument("--ai-model", default="qwen2.5:1.5b")
+    parser.add_argument("--ai-model", default="qwen/qwen3.5-9b")
+    parser.add_argument("--vision-model", default="qwen/qwen3.5-9b")
     parser.add_argument("--memory-python", default="")
     parser.add_argument("--memory-config", default="")
     parser.add_argument("--knowledge-path", default="")
@@ -106,7 +107,14 @@ def main():
             commands[-1].extend(["--urdf", *args.urdf])
     if args.ai_url:
         commands[1].extend(
-            ["-p", f"ai_url:={args.ai_url}", "-p", f"ai_model:={args.ai_model}"]
+            [
+                "-p",
+                f"ai_url:={args.ai_url}",
+                "-p",
+                f"ai_model:={args.ai_model}",
+                "-p",
+                f"vision_model:={args.vision_model}",
+            ]
         )
     if args.memory_python and args.memory_config:
         commands[1].extend(

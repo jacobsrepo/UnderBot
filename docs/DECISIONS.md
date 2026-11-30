@@ -62,9 +62,9 @@ safety property. Use a short status of Accepted, Superseded, or Proposed.
 - **Status:** Accepted
 - **Decision:** Maintain verified project entities and relationships in
   `ontology/underbot.ttl` and supply a bounded snapshot to the text-only station
-  gateway, which passes it to the local Ollama/Qwen conversational model on the
-  Raspberry Pi. Keep people memory and live robot observations in their existing
-  stores.
+  gateway, which passes it to the Qwen conversational model served by LM Studio
+  on the team inference workstation. Keep people memory and live robot
+  observations in their existing stores.
 - **Reason:** The assistant needs stable project context to explain components
   and recommend resources without confusing documentation with live telemetry or
   inventing relationships. A compact snapshot adds no Pi parser dependency.
@@ -73,10 +73,10 @@ safety property. Use a short status of Accepted, Superseded, or Proposed.
 
 - **Status:** Accepted
 - **Decision:** One typed Send action asks Qwen to select text or vision. Only a
-  vision route sends one fresh camera JPEG to Moondream. A distinct push-to-talk
-  action sends one bounded microphone recording through a loopback-only proxy to
-  the existing Pi Whisper/Qwen/Piper service. Neither sensor is continuously
-  supplied to an AI.
+  vision route sends one fresh camera JPEG to the configured multimodal Qwen
+  model. A distinct push-to-talk action sends one bounded microphone recording
+  through a loopback-only voice adapter. Neither sensor is continuously supplied
+  to an AI.
 - **Reason:** Natural model routing avoids UI model selection while bounded sensor
   capture keeps compute use, evidence, and failure states understandable.
 
@@ -93,3 +93,14 @@ safety property. Use a short status of Accepted, Superseded, or Proposed.
   ROS and hardware contracts. Keeping them together makes cross-component
   changes reviewable and testable without copying models or coordinating
   several repository releases.
+
+## D010: Move heavy conversational inference to LM Studio
+
+- **Status:** Accepted
+- **Decision:** Serve Qwen through LM Studio's OpenAI-compatible API on
+  `AMBRO_PC` and let the Foxglove station call that endpoint over Tailscale.
+  Preserve the existing ROS request/response contract and Python validation.
+  Keep the Pi LUCA dashboard as a separate robot-screen interface.
+- **Reason:** The desktop can run a larger model while the Pi retains ROS,
+  perception, memory, and future hardware responsibilities. Preserving the ROS
+  boundary avoids coupling Foxglove panels to a model vendor's protocol.

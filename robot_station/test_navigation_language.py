@@ -31,15 +31,17 @@ class LanguageTests(unittest.TestCase):
         self.assertFalse(candidate_request("Don't move forward one metre"))
         self.assertFalse(candidate_request('Could you tell me how to spin 360 degrees?'))
         self.assertTrue(candidate_request('Make one full clockwise revolution'))
-    def test_ollama_requires_complete_structured_response(self):
+    def test_lm_studio_requires_complete_structured_response(self):
         content=json.dumps(self.proposal([{'action':'turn','degrees':-360}]))
-        raw=json.dumps({'done':True,'message':{'content':content}}).encode()
+        raw=json.dumps({'choices':[{'finish_reason':'stop','message':{'content':content}}]}).encode()
         with patch('urllib.request.urlopen',return_value=io.BytesIO(raw)) as request:
             result=interpret('http://localhost','qwen','Make a full clockwise revolution',{})
         self.assertEqual(result['intent']['degrees'],-360)
-        body=json.loads(request.call_args.args[0].data);self.assertIsInstance(body['format'],dict)
+        body=json.loads(request.call_args.args[0].data);self.assertIsInstance(body['response_format']['json_schema']['schema'],dict)
+        self.assertTrue(request.call_args.args[0].full_url.endswith('/v1/chat/completions'))
         self.assertNotIn('tools',body)
-        with patch('urllib.request.urlopen',return_value=io.BytesIO(b'{"done":false,"message":{"content":"{}"}}')):
+        incomplete=json.dumps({'choices':[{'finish_reason':'length','message':{'content':'{}'}}]}).encode()
+        with patch('urllib.request.urlopen',return_value=io.BytesIO(incomplete)):
             with self.assertRaises(ValueError):interpret('http://localhost','qwen','rotate',{})
     def test_cancel_discards_delayed_model_plan(self):
         from gateway import StationGateway

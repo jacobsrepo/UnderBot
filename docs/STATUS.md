@@ -1,6 +1,6 @@
 # Project status
 
-Last reviewed: 2026-11-29.
+Last reviewed: 2026-11-30.
 
 This is the concise implementation ledger. `VALIDATION.md` records validation
 evidence; `ROS_INTERFACES.md` records the live interface contract.
@@ -36,9 +36,9 @@ evidence; `ROS_INTERFACES.md` records the live interface contract.
 - The Raspberry Pi local PostgreSQL memory store and synchronization service
   were deployed and checked with stored images. Offline queue recovery was
   exercised.
-- Foxglove has bounded use of all three Pi AI paths: Qwen routes typed questions
-  to text or Moondream camera reasoning, and push-to-talk provides
-  Whisper/Qwen/Piper conversation with streamed speech playback.
+- Foxglove typed chat uses the existing ROS request/response contract while
+  Qwen inference, strict text/vision routing, camera prompts, and navigation
+  interpretation use LM Studio's OpenAI-compatible API on `AMBRO_PC`.
 
 ## Partly implemented or not fully validated
 
@@ -47,13 +47,17 @@ evidence; `ROS_INTERFACES.md` records the live interface contract.
   still require measured validation.
 - Pi camera and continuous recognition nodes have launch scripts, but live Pi
   camera throughput and Foxglove display have not been validated.
-- Ollama/Qwen integration exists through the station gateway, but availability
-  depends on the Pi, SSH/Tailscale connectivity, and the local model service.
-- Moondream runs on Pi CPU and can take roughly one to two minutes per image.
-  Live camera-description accuracy and latency still require measured validation.
-- Foxglove microphone-to-Whisper transcription is operator-validated. The
-  transcript now uses the station ROS AI/navigation path, and the resulting text
-  returns through the loopback proxy to Pi Piper; speak-only output was validated.
+- The LM Studio migration is covered by bounded request and parser tests, but a
+  live reply still requires `AMBRO_PC`, Tailscale, port `1234`, and the configured
+  `qwen/qwen3.5-9b` model. Those endpoints were unreachable from the maintainer
+  workstation during migration and still require end-to-end validation.
+- The configured Qwen model now receives explicit single-image requests through
+  LM Studio. Live camera-description accuracy, compatibility, and latency still
+  require measured validation.
+- The older Foxglove microphone-to-Pi voice protocol was operator-validated.
+  LUCA moved Whisper and TTS to desktop services, but the new `/inference` and
+  `/tts` payload/audio contracts are not checked into this repository, so the
+  Foxglove voice adapter has not yet migrated to Whisper/Kokoro.
 - The station keeps six recent dialogue turns in volatile memory for conversational
   references. Validated robot commands still use only the current request.
 - Assisted Gazebo pick-and-place can complete using a detachable grasp

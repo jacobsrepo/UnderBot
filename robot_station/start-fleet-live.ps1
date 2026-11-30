@@ -4,6 +4,8 @@ param(
     [string]$FoxglovePath = 'D:\Foxglove\Foxglove.exe',
     [string]$BridgeAddress = '',
     [string]$ListenAddress = '127.0.0.1',
+    [string]$AiUrl = 'http://100.91.10.61:1234/v1',
+    [string]$AiModel = 'qwen/qwen3.5-9b',
     [int]$Port = 8767,
     [switch]$NoOpen
 )
@@ -65,7 +67,7 @@ if (-not $voiceProxy.Count) {
     Start-Process -WindowStyle Hidden $stationPython -ArgumentList @('-u', ('"'+$voiceProxyScript+'"')) -WorkingDirectory $stationRoot -RedirectStandardOutput "$stationRoot\voice-proxy.log" -RedirectStandardError "$stationRoot\voice-proxy-errors.log"
 }
 if (-not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) {
-    Start-Process -WindowStyle Hidden powershell.exe -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+$stationRoot+'\open-fleet.ps1"'),'-RosPrefix',('"'+$RosPrefix+'"'),'-Address',$ListenAddress,'-Port',$Port) -WorkingDirectory $stationRoot -RedirectStandardOutput "$stationRoot\fleet.log" -RedirectStandardError "$stationRoot\fleet-errors.log"
+    Start-Process -WindowStyle Hidden powershell.exe -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+$stationRoot+'\open-fleet.ps1"'),'-RosPrefix',('"'+$RosPrefix+'"'),'-Address',$ListenAddress,'-Port',$Port,'-AiUrl',$AiUrl,'-AiModel',$AiModel) -WorkingDirectory $stationRoot -RedirectStandardOutput "$stationRoot\fleet.log" -RedirectStandardError "$stationRoot\fleet-errors.log"
 }
 $deadline = (Get-Date).AddSeconds(30)
 while (-not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) {
@@ -81,4 +83,5 @@ Write-Host "Local Foxglove link: ws://127.0.0.1:$Port"
 if ($BridgeAddress -like '100.*' -and ($ListenAddress -eq '0.0.0.0' -or $ListenAddress -eq $BridgeAddress)) {
     Write-Host "Authenticated tailnet link: foxglove://open?ds=foxglove-websocket&ds.url=ws://${BridgeAddress}:$Port"
 }
-Write-Host 'AI uses the existing Pi tunnel; the Pi must be online. Microphone capture is off until requested.'
+Write-Host "Foxglove chat uses LM Studio at $AiUrl with model $AiModel."
+Write-Host 'The LM Studio host must be online in Tailscale. Microphone capture remains operator-controlled.'
