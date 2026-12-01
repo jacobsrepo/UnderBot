@@ -15,8 +15,9 @@ only; missing cameras, IMU, odometry, map and perception remain missing.
 The layout has a camera view, an annotated perception view, a top-down room map
 with the `/plan` path overlay, and a custom controls/telemetry/chat panel. The
 panel sends each typed question to Qwen in LM Studio for text-or-camera routing.
-The separate push-to-talk adapter is still awaiting the documented LUCA
-Whisper/Kokoro HTTP contract. See `AI_CHAT.md` for limits and setup.
+The push-to-talk adapter sends operator-recorded audio to desktop Whisper, routes
+the transcript through the same ROS chat path, and plays the Kokoro WAV reply.
+See `AI_CHAT.md` for limits and setup.
 L/R/U/D is assumed to mean pan/tilt controls for one camera. Add more Image panels
 if the hardware design instead has four cameras.
 
@@ -46,8 +47,8 @@ Tailscale. No API keys belong in the layout, extension, or Git. Chat has no
 motor-command path.
 
 The comms buttons control the separate bounded ROS audio relay. Push-to-talk robot
-voice uses the local `voice_proxy.py` connection to the Pi service and is independent
-of `/station/comms/request`.
+voice uses the local `voice_proxy.py` connection to desktop Whisper/Kokoro and is
+independent of `/station/comms/request`.
 
 ## Raspberry Pi setup
 

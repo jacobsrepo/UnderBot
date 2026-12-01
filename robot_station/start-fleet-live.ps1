@@ -6,6 +6,8 @@ param(
     [string]$ListenAddress = '127.0.0.1',
     [string]$AiUrl = 'http://100.91.10.61:1234/v1',
     [string]$AiModel = 'qwen/qwen3.5-9b',
+    [string]$WhisperUrl = 'http://100.91.10.61:8081/inference',
+    [string]$KokoroUrl = 'http://100.91.10.61:8082/tts',
     [int]$Port = 8767,
     [switch]$NoOpen
 )
@@ -64,7 +66,7 @@ Start-PerceptionService 'pi_comms.py' @('--domain','75') 'fleet-comms'
 $voiceProxyScript = Join-Path $stationRoot 'voice_proxy.py'
 $voiceProxy = @(Get-CimInstance Win32_Process -Filter "name='python.exe'" | Where-Object { $_.CommandLine -like "*$voiceProxyScript*" })
 if (-not $voiceProxy.Count) {
-    Start-Process -WindowStyle Hidden $stationPython -ArgumentList @('-u', ('"'+$voiceProxyScript+'"')) -WorkingDirectory $stationRoot -RedirectStandardOutput "$stationRoot\voice-proxy.log" -RedirectStandardError "$stationRoot\voice-proxy-errors.log"
+    Start-Process -WindowStyle Hidden $stationPython -ArgumentList @('-u', ('"'+$voiceProxyScript+'"'), '--whisper-url', $WhisperUrl, '--kokoro-url', $KokoroUrl) -WorkingDirectory $stationRoot -RedirectStandardOutput "$stationRoot\voice-proxy.log" -RedirectStandardError "$stationRoot\voice-proxy-errors.log"
 }
 if (-not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) {
     Start-Process -WindowStyle Hidden powershell.exe -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+$stationRoot+'\open-fleet.ps1"'),'-RosPrefix',('"'+$RosPrefix+'"'),'-Address',$ListenAddress,'-Port',$Port,'-AiUrl',$AiUrl,'-AiModel',$AiModel) -WorkingDirectory $stationRoot -RedirectStandardOutput "$stationRoot\fleet.log" -RedirectStandardError "$stationRoot\fleet-errors.log"
@@ -84,4 +86,5 @@ if ($BridgeAddress -like '100.*' -and ($ListenAddress -eq '0.0.0.0' -or $ListenA
     Write-Host "Authenticated tailnet link: foxglove://open?ds=foxglove-websocket&ds.url=ws://${BridgeAddress}:$Port"
 }
 Write-Host "Foxglove chat uses LM Studio at $AiUrl with model $AiModel."
-Write-Host 'The LM Studio host must be online in Tailscale. Microphone capture remains operator-controlled.'
+Write-Host "Foxglove voice uses Whisper at $WhisperUrl and Kokoro at $KokoroUrl."
+Write-Host 'The desktop AI services must be online in Tailscale. Microphone capture remains operator-controlled.'

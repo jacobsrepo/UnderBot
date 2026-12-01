@@ -60,14 +60,25 @@ format. Frames older than three seconds or larger than 2 MB are rejected. Normal
 text requests never contain a camera image. Visual answers remain estimates and
 cannot establish identity, distance, intent, authorization, or robot capability.
 
-## Push-to-talk status
+## Push-to-talk
 
-Typed Foxglove chat is migrated to LM Studio. The existing Foxglove push-to-talk
-adapter still speaks the older Pi voice WebSocket protocol. LUCA now documents
-desktop Whisper on port `8081` and Kokoro on port `8082`, but their exact HTTP
-request and audio-response schemas are not present in this repository. Do not
-guess those schemas. Update `voice_proxy.py` after the LUCA service contract or
-source is added and tested.
+Foxglove records only after **Start speaking** is pressed, for at most 15 seconds
+or 4 MB. The panel sends the WebM recording to the loopback-only bridge at
+`ws://127.0.0.1:18443/ws/stream`. The bridge posts multipart form data with a
+`file` field and `response_format=json` to desktop Whisper at port `8081`.
+
+The transcript is shown in Foxglove and published on the same
+`/station/ai/request` topic as typed chat. This preserves project grounding,
+dialogue context, navigation validation, and response correlation. When the
+final ROS reply arrives, the bridge posts `{"text":"..."}` to Kokoro at port
+`8082`, validates the bounded WAV response, and returns it for browser playback.
+No microphone or speaker needs to be attached to the Pi. Audio and transcripts
+are held only for the current request and are not written to disk by the bridge.
+
+The desktop services must expose:
+
+- Whisper: `POST http://100.91.10.61:8081/inference`
+- Kokoro: `POST http://100.91.10.61:8082/tts`
 
 ## Diagnostics
 

@@ -78,12 +78,13 @@ command or actuation path.
 `pi_audio_device.py` runs on the Pi as an SSH-invoked capture/playback helper. It
 is not a ROS node and does not store audio.
 
-The Foxglove custom panel currently connects to loopback-only
-`ws://127.0.0.1:18443/ws/stream`; `robot_station/voice_proxy.py` still forwards
-the older Pi WSS voice protocol. LUCA's desktop Whisper/Kokoro replacement is
-not connected here until its HTTP request and audio-response schemas are added
-to the repository and tested. The older non-ROS protocol sends bounded WebM
-microphone clips for transcription and receives WAV chunks for speech.
+The Foxglove custom panel connects to loopback-only
+`ws://127.0.0.1:18443/ws/stream`; `robot_station/voice_proxy.py` sends one
+operator-recorded, bounded WebM clip as multipart `file` data to desktop Whisper
+`POST /inference`. It returns the transcript to Foxglove, which publishes it on
+the normal ROS AI request topic. The final grounded reply is sent as bounded JSON
+`{"text":"..."}` to desktop Kokoro `POST /tts`; WAV bytes return to Foxglove for
+playback. The bridge does not store audio, transcripts, or replies.
 Foxglove places the resulting text on `/station/ai/request` and receives the
 grounded reply on `/station/ai/response`. The Pi voice application publishes its own
 `/underbot/user_speech`, `/underbot/response`, `/underbot/action_plan`, and

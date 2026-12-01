@@ -75,8 +75,9 @@ safety property. Use a short status of Accepted, Superseded, or Proposed.
 - **Decision:** One typed Send action asks Qwen to select text or vision. Only a
   vision route sends one fresh camera JPEG to the configured multimodal Qwen
   model. A distinct push-to-talk action sends one bounded microphone recording
-  through a loopback-only voice adapter. Neither sensor is continuously supplied
-  to an AI.
+  through a loopback-only voice adapter to desktop Whisper. Its transcript uses
+  the normal ROS chat path before the bounded reply is sent to desktop Kokoro.
+  Neither sensor is continuously supplied to an AI.
 - **Reason:** Natural model routing avoids UI model selection while bounded sensor
   capture keeps compute use, evidence, and failure states understandable.
 

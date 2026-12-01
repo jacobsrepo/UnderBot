@@ -1,6 +1,6 @@
 # Project status
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-01.
 
 This is the concise implementation ledger. `VALIDATION.md` records validation
 evidence; `ROS_INTERFACES.md` records the live interface contract.
@@ -55,10 +55,11 @@ evidence; `ROS_INTERFACES.md` records the live interface contract.
 - The configured Qwen model now receives explicit single-image requests through
   LM Studio. Live camera-description accuracy, compatibility, and latency still
   require measured validation.
-- The older Foxglove microphone-to-Pi voice protocol was operator-validated.
-  LUCA moved Whisper and TTS to desktop services, but the new `/inference` and
-  `/tts` payload/audio contracts are not checked into this repository, so the
-  Foxglove voice adapter has not yet migrated to Whisper/Kokoro.
+- The Foxglove microphone adapter now sends bounded multipart WebM recordings to
+  desktop Whisper `/inference`, routes transcripts through the ROS/LM Studio chat
+  path, and sends bounded reply text to Kokoro `/tts` for WAV playback. Adapter
+  and browser protocol tests pass, but ports `8081` and `8082` were offline on
+  2026-12-01, so live speech input and playback still require end-to-end validation.
 - The station keeps six recent dialogue turns in volatile memory for conversational
   references. Validated robot commands still use only the current request.
 - Assisted Gazebo pick-and-place can complete using a detachable grasp

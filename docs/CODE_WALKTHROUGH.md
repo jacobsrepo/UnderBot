@@ -119,9 +119,10 @@ back onto the ROS executor thread. Every request carries an ID so replies and
 execution events can be correlated.
 
 Push-to-talk audio uses a separate loopback voice proxy described in
-`robot_station/AI_CHAT.md`. Its migration to the LUCA desktop Whisper/Kokoro
-services still requires their checked-in HTTP/audio contract. These models and
-services do not become ROS nodes merely because the station calls them.
+`robot_station/AI_CHAT.md`. It sends one bounded recording to desktop Whisper,
+publishes the transcript through the same ROS chat path, and sends the grounded
+reply to desktop Kokoro for WAV playback. These models and services do not
+become ROS nodes merely because the station calls them.
 
 ## Navigation and fleet planning
 

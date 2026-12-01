@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install portable test dependencies
-        run: python -m pip install numpy pillow scipy
+        run: python -m pip install numpy pillow scipy websockets
       - name: Compile Python sources
         run: python -m compileall -q robot_station perception navigation simulation models/r09/underbot_description/scripts
       - name: Run portable station tests
@@ -31,7 +31,7 @@ jobs:
         run: >-
           python -m unittest -v
           test_ai_backend test_fleet test_navigation test_project_knowledge
-          test_robot_brain test_world_state
+          test_robot_brain test_voice_proxy test_world_state
       - name: Run portable tracking tests
         working-directory: perception
         run: python -m unittest -v test_tracking
