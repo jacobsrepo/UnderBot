@@ -1,0 +1,23 @@
+[Unit]
+Description=UnderBot Kinect AI Node (Kinect v2 + PostgreSQL + LM Studio)
+After=network-online.target postgresql.service underbot-kinect2.service
+Wants=network-online.target postgresql.service underbot-kinect2.service
+
+[Service]
+Type=simple
+User=underbot
+WorkingDirectory=/home/underbot/underbot_ai
+Environment=LM_STUDIO_URL=http://100.91.10.61:1234
+Environment=LM_STUDIO_MODEL=qwen/qwen3.5-9b
+Environment=TTS_URL=http://100.91.10.61:8082
+Environment=DEFAULT_VOICE=af_heart
+Environment=MEMORY_CONFIG=/home/underbot/UnderBot/perception/.private/robot.json
+Environment=PERCEPTION_DIR=/home/underbot/UnderBot/perception
+Environment=LM_MAX_TOKENS=1024
+Environment=LM_TIMEOUT_S=60
+ExecStart=/bin/bash -lc 'source /opt/ros/jazzy/setup.bash && export PYTHONPATH=/home/underbot/UnderBot/perception:$PYTHONPATH && exec /home/underbot/UnderBot/perception/.venv/bin/python /home/underbot/underbot_ai/kinect_ai_node.py'
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
