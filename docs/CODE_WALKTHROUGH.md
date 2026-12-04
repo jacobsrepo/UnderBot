@@ -108,7 +108,7 @@ Typed chat uses:
 Foxglove -> /station/ai/request -> StationGateway.on_chat()
   -> deterministic navigation/memory checks first
   -> Qwen route selection when needed
-  -> Qwen text or Moondream single-image request
+  -> LM Studio Qwen text or explicit single-image request
   -> worker thread places result in a queue
   -> ROS timer publishes /station/ai/response
 ```
@@ -118,10 +118,11 @@ thread does not publish ROS messages directly; `drain_chat()` moves its result
 back onto the ROS executor thread. Every request carries an ID so replies and
 execution events can be correlated.
 
-Push-to-talk audio uses the separate loopback voice proxy described in
-`robot_station/AI_CHAT.md`: browser microphone -> Whisper -> Qwen -> Piper ->
-browser audio. Whisper, Qwen, Piper, and Moondream are models/services; they do
-not become ROS nodes merely because the station calls them.
+Push-to-talk audio uses a separate loopback voice proxy described in
+`robot_station/AI_CHAT.md`. It sends one bounded recording to desktop Whisper,
+publishes the transcript through the same ROS chat path, and sends the grounded
+reply to desktop Kokoro for WAV playback. These models and services do not
+become ROS nodes merely because the station calls them.
 
 ## Navigation and fleet planning
 

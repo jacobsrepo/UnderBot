@@ -3,7 +3,7 @@
 `underbot.ttl` is a small Turtle/RDF knowledge graph containing verified facts
 about the UnderBot project. The station loads it through
 `robot_station/project_knowledge.py` and supplies a bounded text snapshot to the
-local Qwen prompt.
+Qwen prompt served through LM Studio.
 
 This graph helps the assistant explain relationships such as which component
 runs on the Pi, which document defines ROS interfaces, and which features remain

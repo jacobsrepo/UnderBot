@@ -32,7 +32,6 @@ export function initStation(context: PanelExtensionContext): () => void {
   let voiceRecorder: MediaRecorder | undefined;
   let voiceStream: MediaStream | undefined;
   let voiceChunks: Blob[] = [];
-  let voiceReply = "";
   let voiceAudioQueue: string[] = [];
   let voicePlaying = false;
   let voiceStopTimer: number | undefined;
@@ -76,10 +75,10 @@ export function initStation(context: PanelExtensionContext): () => void {
     <div class="row"><input data-id="waypointName" type="text" placeholder="Waypoint name: desk" maxlength="32"><button data-id="saveXY">Save at X/Y</button></div>
     <p class="note" data-id="waypoints">Saved waypoints: waiting for map.</p><button data-id="spin360">Spin 360°</button><button data-id="navStop" class="stop">Cancel navigation</button>
     <p class="note">Chat: make one full clockwise revolution · back up fifty centimetres · turn around and return to start. Qwen translates varied wording into checked simulation skills. Save locations with save waypoint desk here. Maximum 8 steps. Yellow arrow shows heading.</p>
-    <h3>Robot voice</h3><button class="accent" data-id="voiceRecord">Start speaking</button><p class="note" data-id="voiceState">Connecting to Pi Whisper/Piper…</p>
-    <h3>Robot AI chat</h3><p class="note" data-id="aiBackend">Waiting for AI status.</p><div class="messages" data-id="messages"><p>Ask normally. Qwen selects text reasoning or the current camera through Moondream.</p></div><textarea data-id="prompt" rows="2" placeholder="Ask about the robot or what it can see…" maxlength="2000"></textarea><button data-id="send">Send</button><p class="note" data-id="chatState">Ask a question or send a simulation goal.</p>
+    <h3>Robot voice</h3><button class="accent" data-id="voiceRecord">Start speaking</button><p class="note" data-id="voiceState">Connecting to desktop Whisper/Kokoro…</p>
+    <h3>Robot AI chat</h3><p class="note" data-id="aiBackend">Waiting for AI status.</p><div class="messages" data-id="messages"><p>Ask normally. Qwen selects text reasoning or the current camera.</p></div><textarea data-id="prompt" rows="2" placeholder="Ask about the robot or what it can see…" maxlength="2000"></textarea><button data-id="send">Send</button><p class="note" data-id="chatState">Ask a question or send a simulation goal.</p>
     <p class="note error" data-id="error"></p>
-    <details><summary>Topic settings</summary><label>Station namespace<input type="text" data-id="prefix"></label><label><input type="checkbox" data-id="lateral"> Left/right means strafe (holonomic base)</label><label>Pi voice WebSocket<input type="text" data-id="voiceUrl"></label><button data-id="apply">Apply and disable controls</button><p class="note">Telemetry: /imu/data and /odom. Configure other views in their panel settings.</p></details>
+    <details><summary>Topic settings</summary><label>Station namespace<input type="text" data-id="prefix"></label><label><input type="checkbox" data-id="lateral"> Left/right means strafe (holonomic base)</label><label>Local voice bridge<input type="text" data-id="voiceUrl"></label><button data-id="apply">Apply and disable controls</button><p class="note">Telemetry: /imu/data and /odom. Configure other views in their panel settings.</p></details>
   </div>`;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => root.querySelector<T>(`[data-id="${id}"]`)!;
   el<HTMLInputElement>("prefix").value = config.prefix;
@@ -130,7 +129,7 @@ export function initStation(context: PanelExtensionContext): () => void {
     if (Date.now() - imuAt > 1800) { text("angles", "IMU: no recent valid orientation"); el("attitude").style.opacity = "0.25"; }
     if (Date.now() - odomAt > 1800) { text("speed", "—"); }
     if (pendingChat && Date.now() - chatSentAt > 180000) { pendingChat = undefined; text("chatState", "No response. Check the AI backend."); }
-    text("aiBackend", fresh() ? `Qwen: ${status.ai ?? "not configured"} · Moondream: ${status.vision ?? "not configured"}` : "AI: no recent station status");
+    text("aiBackend", fresh() ? `Qwen: ${status.ai ?? "not configured"} · Vision: ${status.vision ?? "not configured"}` : "AI: no recent station status");
     text("commsState", fresh() ? `Audio backend: ${status.comms ?? "not configured"}` : "Audio backend: no recent status");
     if (Date.now() - cameraAt > 2500) { text("cameraState", "Camera: no recent status"); }
   }
@@ -145,24 +144,24 @@ export function initStation(context: PanelExtensionContext): () => void {
     const player = new Audio(`data:audio/wav;base64,${audio}`);
     player.onended = playNextVoice;
     player.onerror = playNextVoice;
-    void player.play().catch(() => { setVoiceState("Piper audio was blocked; click inside Foxglove and retry."); playNextVoice(); });
+    void player.play().catch(() => { setVoiceState("Kokoro audio was blocked; click inside Foxglove and retry."); playNextVoice(); });
   }
   function queueVoiceAudio(audio: string) {
     voiceAudioQueue.push(audio);
     if (!voicePlaying) { playNextVoice(); }
   }
   function connectVoice() {
-    if (voiceSocket?.readyState === WebSocket.OPEN) { setVoiceState("Whisper/Piper: connected to Pi."); return; }
+    if (voiceSocket?.readyState === WebSocket.OPEN) { setVoiceState("Voice bridge connected; services are checked when used."); return; }
     voiceSocket?.close();
-    setVoiceState("Whisper/Piper: connecting…");
+    setVoiceState("Whisper/Kokoro: connecting…");
     try {
       const socket = new WebSocket(config.voiceUrl);
       voiceSocket = socket;
-      socket.onopen = () => setVoiceState("Whisper/Piper: connected to Pi.");
-      socket.onerror = () => setVoiceState("Pi voice is unavailable; retrying locally…");
+      socket.onopen = () => setVoiceState("Voice bridge connected; services are checked when used.");
+      socket.onerror = () => setVoiceState("Local voice bridge is unavailable; retrying…");
       socket.onclose = () => {
         if (!disposed) {
-          setVoiceState("Pi voice is unavailable; retrying locally…");
+          setVoiceState("Local voice bridge is unavailable; retrying…");
           if (voiceReconnectTimer != undefined) { window.clearTimeout(voiceReconnectTimer); }
           voiceReconnectTimer = window.setTimeout(connectVoice, 3000);
         }
@@ -174,15 +173,12 @@ export function initStation(context: PanelExtensionContext): () => void {
             const transcript = String(message.text ?? "").trim();
             if (transcript) { chatLine(`You (Whisper): ${transcript}`); sendChat(transcript, true); }
           }
-          else if (message.type === "start") { voiceReply = ""; setVoiceState("Qwen is thinking…"); }
-          else if (message.type === "token") { voiceReply += String(message.token ?? ""); text("chatState", voiceReply); }
-          else if (message.type === "audio_chunk" && typeof message.audio === "string") { queueVoiceAudio(message.audio); setVoiceState("Piper is speaking…"); }
+          else if (message.type === "audio_chunk" && typeof message.audio === "string") { queueVoiceAudio(message.audio); setVoiceState("Kokoro is speaking…"); }
           else if (message.type === "done") {
-            if (voiceReply.trim()) { chatLine(`Robot (Pi voice): ${voiceReply.trim()}`); }
-            voiceReply = ""; text("chatState", "Voice response complete"); setVoiceState("Whisper/Piper: connected to Pi.");
+            text("chatState", "Voice response complete"); setVoiceState("Voice bridge connected; services are ready.");
           } else if (message.type === "no_speech") { setVoiceState("Whisper heard no speech. Try again."); }
-          else if (message.type === "error") { setVoiceState("Pi voice pipeline reported an error."); }
-        } catch (err) { setVoiceState(`Invalid Pi voice message: ${String(err)}`); }
+          else if (message.type === "error") { setVoiceState(String(message.message ?? "Desktop voice pipeline reported an error.")); }
+        } catch (err) { setVoiceState(`Invalid voice bridge message: ${String(err)}`); }
       };
     } catch (err) { setVoiceState(`Voice connection failed: ${String(err)}`); }
   }
@@ -315,7 +311,24 @@ export function initStation(context: PanelExtensionContext): () => void {
             text("angles", `R ${roll.toFixed(1)}° · P ${pitch.toFixed(1)}° · Y ${yaw.toFixed(1)}°`); imuAt=Date.now();
           }
         } else if (event.topic === "/odom") { const v=m.twist?.twist?.linear; if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) { text("speed", Math.hypot(v.x,v.y).toFixed(2)); odomAt=Date.now(); } }
-        else if (event.topic === `${config.prefix}/ai/response`) { const response=JSON.parse(m.data); if (response.execution_event === true) { chatLine(`Robot: ${String(response.text)} [${String(response.id).slice(-8)}]`); } else if (response.id === pendingChat && response.final === false) { text("chatState", String(response.text)); } else if (response.id === pendingChat) { const answer=String(response.text); chatLine(`Robot [${String(response.model ?? "AI")}]: ${answer}`); if (response.id === voiceRequestId && voiceSocket?.readyState === WebSocket.OPEN) { voiceSocket.send(JSON.stringify({type:"speak", text:answer.slice(0,2000)})); voiceRequestId=undefined; setVoiceState("Piper is preparing speech…"); } pendingChat=undefined; text("chatState", response.ok ? "Response received" : "Backend not ready"); } }
+        else if (event.topic === `${config.prefix}/ai/response`) {
+          const response=JSON.parse(m.data);
+          if (response.execution_event === true) { chatLine(`Robot: ${String(response.text)} [${String(response.id).slice(-8)}]`); }
+          else if (response.id === pendingChat && response.final === false) { text("chatState", String(response.text)); }
+          else if (response.id === pendingChat) {
+            const answer=String(response.text);
+            chatLine(`Robot [${String(response.model ?? "AI")}]: ${answer}`);
+            if (response.id === voiceRequestId) {
+              if (response.ok && voiceSocket?.readyState === WebSocket.OPEN) {
+                voiceSocket.send(JSON.stringify({type:"speak", text:answer.slice(0,2000)}));
+                setVoiceState("Kokoro is preparing speech…");
+              } else { setVoiceState("The AI reply failed, so no speech was generated."); }
+              voiceRequestId=undefined;
+            }
+            pendingChat=undefined;
+            text("chatState", response.ok ? "Response received" : "Backend not ready");
+          }
+        }
       }
       refresh();
     } catch (err) { text("error", `Invalid telemetry: ${String(err)}`); }

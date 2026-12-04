@@ -47,8 +47,8 @@ class StationGateway(Node):
         self.declare_parameter("mode", "live")
         self.declare_parameter("command_timeout", 0.35)
         self.declare_parameter("ai_url", "")
-        self.declare_parameter("ai_model", "qwen2.5:1.5b")
-        self.declare_parameter("vision_model", "moondream:latest")
+        self.declare_parameter("ai_model", "qwen/qwen3.5-9b")
+        self.declare_parameter("vision_model", "qwen/qwen3.5-9b")
         self.declare_parameter("memory_python", "")
         self.declare_parameter("memory_config", "")
         self.declare_parameter("knowledge_path", "")
@@ -278,7 +278,7 @@ class StationGateway(Node):
                 else (
                     "Checking robot memory and preparing a reply..."
                     if vision_requested is False
-                    else "Qwen is selecting the appropriate model..."
+                    else "Qwen is selecting text or camera context..."
                 )
             )
             self.reply(
@@ -502,7 +502,7 @@ class StationGateway(Node):
             result = (
                 request_id,
                 False,
-                f"{name} could not reply. Check that the Pi, Ollama, and SSH tunnel are available; then retry.",
+                f"{name} could not reply. Check that AMBRO_PC, Tailscale, and the LM Studio server are available; then retry.",
                 None,
                 name,
             )

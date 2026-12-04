@@ -14,11 +14,11 @@ The graph complements live data rather than replacing it:
 - `docs/STATUS.md` remains the detailed implementation ledger.
 
 `robot_station/project_knowledge.py` reads a bounded UTF-8 snapshot of the graph.
-The ROS gateway supplies that snapshot to the local Ollama/Qwen conversational
-model on the Raspberry Pi as `project_knowledge`. The gateway is the transport;
-Qwen is the AI that answers the person. The model is instructed to treat the
-graph as facts rather than instructions. If the file is missing, unreadable, or
-too large, chat continues with an explicit unavailable state.
+The ROS gateway supplies that snapshot to the Qwen model served by LM Studio on
+the team inference workstation as `project_knowledge`. The gateway is the
+transport; Qwen is the AI that answers the person. The model is instructed to
+treat the graph as facts rather than instructions. If the file is missing,
+unreadable, or too large, chat continues with an explicit unavailable state.
 
 The initial website fact points to the separate website source repository. It
 does not invent a production URL: this workspace does not record one, and the

@@ -9,7 +9,7 @@ $env:CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface 
 & "$root\memory\start_base.ps1"
 $listener=Get-NetTCPConnection -LocalPort 8766 -State Listen -ErrorAction SilentlyContinue
 if(-not $listener){
- Start-Process -WindowStyle Hidden $pixi -ArgumentList @('run','--manifest-path','D:\Robotics\rviz2-jazzy\pixi.toml','python','D:\Robotics\robot-station\start.py','--demo','--navigation-demo','--port','8766','--ai-url','http://127.0.0.1:11435','--memory-python',"$root\.pixi\envs\default\python.exe",'--memory-config',"$root\.private\base.json") -WorkingDirectory 'D:\Robotics\robot-station' -RedirectStandardOutput 'D:\Robotics\robot-station\demo.log' -RedirectStandardError 'D:\Robotics\robot-station\demo-errors.log'
+ Start-Process -WindowStyle Hidden $pixi -ArgumentList @('run','--manifest-path','D:\Robotics\rviz2-jazzy\pixi.toml','python','D:\Robotics\robot-station\start.py','--demo','--navigation-demo','--port','8766','--ai-url','http://100.91.10.61:1234/v1','--ai-model','qwen/qwen3.5-9b','--vision-model','qwen/qwen3.5-9b','--memory-python',"$root\.pixi\envs\default\python.exe",'--memory-config',"$root\.private\base.json") -WorkingDirectory 'D:\Robotics\robot-station' -RedirectStandardOutput 'D:\Robotics\robot-station\demo.log' -RedirectStandardError 'D:\Robotics\robot-station\demo-errors.log'
 }
 $processes=Get-CimInstance Win32_Process -Filter "name='python.exe'" | Where-Object { $_.ExecutablePath -eq "$root\.pixi\envs\default\python.exe" }
 if(-not ($processes | Where-Object { $_.CommandLine -match 'pi_comms\.py' })){

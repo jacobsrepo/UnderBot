@@ -2,7 +2,8 @@
 import json
 import math
 import re
-import urllib.request
+
+from ai_backend import structured_completion
 
 def candidate_request(prompt):
     text=prompt.lower().strip()
@@ -85,16 +86,16 @@ def interpret(url,model,prompt,landmarks,timeout=90):
         'User: Turn around and return to start\nJSON: {"kind":"execute","message":"","steps":[{"action":"turn","degrees":180},{"action":"goal","name":"start"}]}\n'
         'User: Move forward\nJSON: {"kind":"clarify","message":"How many metres should I move?","steps":[]}\n'
         'JSON schema: '+json.dumps(SCHEMA,separators=(',',':')))
-    body=json.dumps({'model':model,'stream':False,'keep_alive':'5m','format':SCHEMA,
-        'messages':[{'role':'system','content':system},{'role':'user','content':prompt}],
-        'options':{'temperature':0,'num_ctx':2048,'num_predict':256}}).encode()
-    request=urllib.request.Request(url.rstrip('/')+'/api/chat',data=body,headers={'Content-Type':'application/json'})
-    with urllib.request.urlopen(request,timeout=timeout) as response:raw=response.read(32769)
-    if len(raw)>32768:raise ValueError('Structured response is too large')
-    payload=json.loads(raw)
-    content=payload.get('message',{}).get('content')
-    if payload.get('done') is not True or not isinstance(content,str):raise ValueError('Incomplete model response')
-    result=validate_proposal(json.loads(content),landmarks)
+    proposal = structured_completion(
+        url,
+        model,
+        [{'role':'system','content':system},{'role':'user','content':prompt}],
+        SCHEMA,
+        'underbot_navigation',
+        256,
+        timeout,
+    )
+    result=validate_proposal(proposal,landmarks)
     if result['intent']:grounded_intent(result['intent'],prompt)
     return result
 

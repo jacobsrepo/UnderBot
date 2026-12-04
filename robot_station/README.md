@@ -14,9 +14,10 @@ only; missing cameras, IMU, odometry, map and perception remain missing.
 
 The layout has a camera view, an annotated perception view, a top-down room map
 with the `/plan` path overlay, and a custom controls/telemetry/chat panel. The
-panel sends each typed question to Qwen for text-or-camera routing, and uses the
-Pi Whisper/Qwen/Piper voice service through a loopback-only proxy for push-to-talk
-conversation. See `AI_CHAT.md` for limits and setup.
+panel sends each typed question to Qwen in LM Studio for text-or-camera routing.
+The push-to-talk adapter sends operator-recorded audio to desktop Whisper, routes
+the transcript through the same ROS chat path, and plays the Kokoro WAV reply.
+See `AI_CHAT.md` for limits and setup.
 L/R/U/D is assumed to mean pan/tilt controls for one camera. Add more Image panels
 if the hardware design instead has four cameras.
 
@@ -40,13 +41,14 @@ if the hardware design instead has four cameras.
 | `/station/ai/request` | `std_msgs/msg/String` | JSON `{"id":"unique-id","text":"question"}`; Qwen selects text or vision, while optional `vision` remains a testing override |
 | `/station/ai/response` | `std_msgs/msg/String` | JSON reply correlated by ID with `model`, `ok`, and `text` |
 
-AI chat is a transport interface to models already installed on the Pi. The
-configured gateway calls Ollama through the launcher's loopback SSH forward.
-No API keys belong in the layout, extension, or Git. Chat has no motor-command path.
+AI chat is a transport interface to the Qwen model already installed in LM
+Studio on `AMBRO_PC`. The gateway calls its OpenAI-compatible endpoint over
+Tailscale. No API keys belong in the layout, extension, or Git. Chat has no
+motor-command path.
 
 The comms buttons control the separate bounded ROS audio relay. Push-to-talk robot
-voice uses the local `voice_proxy.py` connection to the Pi service and is independent
-of `/station/comms/request`.
+voice uses the local `voice_proxy.py` connection to desktop Whisper/Kokoro and is
+independent of `/station/comms/request`.
 
 ## Raspberry Pi setup
 

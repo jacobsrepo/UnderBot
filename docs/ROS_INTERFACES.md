@@ -37,8 +37,9 @@ timeout, currently 0.35 seconds. This software guard does not replace a
 controller-owned watchdog or emergency stop.
 
 Gateway parameters are `hardware_enabled`, `mode`, `command_timeout`, `ai_url`,
-`ai_model`, `vision_model`, `memory_python`, and `memory_config`. Hardware is disabled by
-default.
+`ai_model`, `vision_model`, `memory_python`, and `memory_config`. `ai_url` is an
+LM Studio server or `/v1` URL; the gateway normalizes it to
+`/v1/chat/completions`. Hardware is disabled by default.
 
 ## Perception
 
@@ -77,11 +78,13 @@ command or actuation path.
 `pi_audio_device.py` runs on the Pi as an SSH-invoked capture/playback helper. It
 is not a ROS node and does not store audio.
 
-The Foxglove custom panel automatically connects to loopback-only
-`ws://127.0.0.1:18443/ws/stream`; `robot_station/voice_proxy.py` forwards to the
-existing Pi WSS voice service without exposing another tailnet listener. That
-non-ROS push-to-talk protocol sends bounded WebM microphone clips for
-transcribe-only Whisper and receives Piper WAV chunks for speak-only requests.
+The Foxglove custom panel connects to loopback-only
+`ws://127.0.0.1:18443/ws/stream`; `robot_station/voice_proxy.py` sends one
+operator-recorded, bounded WebM clip as multipart `file` data to desktop Whisper
+`POST /inference`. It returns the transcript to Foxglove, which publishes it on
+the normal ROS AI request topic. The final grounded reply is sent as bounded JSON
+`{"text":"..."}` to desktop Kokoro `POST /tts`; WAV bytes return to Foxglove for
+playback. The bridge does not store audio, transcripts, or replies.
 Foxglove places the resulting text on `/station/ai/request` and receives the
 grounded reply on `/station/ai/response`. The Pi voice application publishes its own
 `/underbot/user_speech`, `/underbot/response`, `/underbot/action_plan`, and
