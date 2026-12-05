@@ -74,9 +74,28 @@ command or actuation path.
 | `/station/audio/pi` | `foxglove_msgs/msg/RawAudio` | `pi_comms.py` | Pi microphone audio relayed over an operator-started SSH session |
 | `/station/comms/request` | `std_msgs/msg/String` | gateway/UI to `pi_comms.py` | Enables or disables the bounded audio session |
 | `/station/comms/status` | `std_msgs/msg/String` | `pi_comms.py` | JSON connection, capture, and transmit state |
+| `/underbot/audio/mic` | `foxglove_msgs/msg/RawAudio` | `pi_audio_node.py` (publish) | Live Pi microphone stream (`pcm-s16`, default 16 kHz mono); rejects `.monitor` sources by default |
+| `/underbot/audio/speaker` | `foxglove_msgs/msg/RawAudio` | `pi_audio_node.py` (subscribe) | Validated `pcm-s16` audio packets played through the Pi PulseAudio speaker sink |
+| `/underbot/audio/control` | `std_msgs/msg/String` | client to `pi_audio_node.py` | JSON `{"mic_enabled": true/false, "speaker_enabled": true/false}` runtime stream toggle |
+| `/underbot/audio/status` | `std_msgs/msg/String` | `pi_audio_node.py` (publish) | 1 Hz JSON mic/speaker states, selected devices, RMS level, packet/drop counters, and `recording:false` |
 
 `pi_audio_device.py` runs on the Pi as an SSH-invoked capture/playback helper. It
-is not a ROS node and does not store audio.
+is not a ROS node and does not store audio. `pi_audio_node.py` runs directly on
+the Pi as the `underbot_pi_audio` ROS 2 node using PulseAudio (`pactl`, `parec`,
+`paplay`) and never records audio to disk.
+
+## Pi LiDAR and Kinect sensor nodes
+
+| Topic | Type | Producer/consumer | Contract |
+| --- | --- | --- | --- |
+| `/underbot/lidar/scan` | `sensor_msgs/msg/LaserScan` | `pi_lidar_node.py` (publish) | 2D 360-degree scan in `lidar_scan_frame` (meters; `inf` for invalid/missing beams) |
+| `/underbot/lidar/control` | `std_msgs/msg/String` | client to `pi_lidar_node.py` | JSON `{"enabled": true/false}` runtime scan toggle |
+| `/underbot/lidar/status` | `std_msgs/msg/String` | `pi_lidar_node.py` (publish) | 1 Hz JSON scan state, driver, port, rate, valid beam count, and sector minimum distances |
+| `/underbot/kinect/rgb/image_raw/compressed` | `sensor_msgs/msg/CompressedImage` | `pi_kinect_node.py` (publish) | JPEG RGB frames in `camera_optical_frame` |
+| `/underbot/kinect/depth/image_raw` | `sensor_msgs/msg/Image` | `pi_kinect_node.py` (publish) | `16UC1` depth frames in millimeters (`camera_optical_frame`) |
+| `/underbot/kinect/camera_info` | `sensor_msgs/msg/CameraInfo` | `pi_kinect_node.py` (publish) | Nominal pinhole intrinsics (`calibrated: false` in status until physically calibrated) |
+| `/underbot/kinect/control` | `std_msgs/msg/String` | client to `pi_kinect_node.py` | JSON `{"enabled": true/false, "depth_enabled": true/false, "tilt_deg": -30..30}` |
+| `/underbot/kinect/status` | `std_msgs/msg/String` | `pi_kinect_node.py` (publish) | 1 Hz JSON driver, FPS, center/zone depth summary, `calibrated: false`, and error state |
 
 The Foxglove custom panel connects to loopback-only
 `ws://127.0.0.1:18443/ws/stream`; `robot_station/voice_proxy.py` sends one
