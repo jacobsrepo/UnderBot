@@ -6,8 +6,11 @@ and PCB drafts. It is not a wiring diagram or authorization to energize hardware
 ## Confirmed direction
 
 - The computer target is a Raspberry Pi running Linux.
-- STM32 is the selected microcontroller family for the future low-level adapter;
-  the exact board, pins, firmware, and electrical interface are unresolved.
+- STM32 is the selected microcontroller family for the low-level adapter. The
+  development board is an ST Nucleo-F446RE (3.3 V logic). Two MPU-6050 IMUs, one
+  on the robot body (0x68) and one on top of the Kinect depth camera (0x69),
+  share I2C1 (PB8/PB9) and stream to the Pi over USART2; see `firmware/stm32/README.md`. Motor,
+  stop, and other controller pins and interfaces are unresolved.
 - The Xiaomi T12 base should initially retain its original battery, charging
   system, and controller. Its command, feedback, LiDAR, battery-sense, and stop
   interfaces have not been established.
@@ -33,7 +36,7 @@ a chat or software stop is not an emergency-stop circuit.
 
 1. Record exact labels and connectors for the T12, its battery, motors, LiDAR,
    dock, and internal controller.
-2. Identify the exact STM32 board and logic voltage.
+2. Confirm the Nucleo-F446RE pin allocation for the base, arm, and stop interfaces.
 3. Identify each arm/gripper actuator and its controller, supply range, peak
    current, feedback type, and communication protocol.
 4. Measure joint direction, zero, safe limits, response time, and unloaded current

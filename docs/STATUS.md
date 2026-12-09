@@ -1,6 +1,6 @@
 # Project status
 
-Last reviewed: 2026-12-01.
+Last reviewed: 2026-12-09.
 
 This is the concise implementation ledger. `VALIDATION.md` records validation
 evidence; `ROS_INTERFACES.md` records the live interface contract.
@@ -41,6 +41,15 @@ evidence; `ROS_INTERFACES.md` records the live interface contract.
   interpretation use LM Studio's OpenAI-compatible API on `AMBRO_PC`.
 
 ## Partly implemented or not fully validated
+
+- STM32 IMU firmware (`firmware/stm32/`) reads two MPU-6050s (robot body and
+  Kinect camera) at 200 Hz each on a Nucleo-F446RE, removes startup gyro bias,
+  runs a 6-axis Mahony filter per IMU, and
+  sends accel (m/s^2), gyro (rad/s), quaternion, and microsecond timestamp in a
+  versioned, CRC-checked UART frame tagged with the IMU id. Host tests cover the filter, encoder, and
+  reference decoder. It has not been built in STM32CubeIDE, flashed, or measured
+  on hardware, and the Pi STM32 bridge ROS node that will publish it does not
+  exist yet.
 
 - ByteTrack is integrated for the stationary workstation camera, but live ID
   stability, crossing-person behavior, moving-camera behavior, and Pi performance

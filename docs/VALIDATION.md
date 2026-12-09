@@ -26,7 +26,17 @@
   Pillow 13.0.0 also publishes a CPython 3.12 manylinux ARM64 wheel compatible
   with the Pi platform.
 
+- STM32 IMU host tests: the Mahony filter holds identity when level and still,
+  initialises roll/pitch from gravity, converges after a tilt, integrates yaw,
+  and gates non-gravity acceleration; the C frame encoder matches the Python
+  decoder byte for byte, the decoder separates interleaved body and Kinect IMU
+  frames, and it resynchronises after noise and CRC errors (`firmware/stm32/tests`).
+
 ## Not yet validated
+
+- STM32 IMU firmware on the Nucleo-F446RE: CubeIDE build, MPU-6050 readings,
+  axis signs, 200 Hz timing per IMU, sample drops, the Kinect IMU cable, and
+  attitude accuracy.
 
 - Physical motor, arm, gripper, T12, LiDAR, encoder, or emergency-stop control.
 - Gazebo-to-ROS integration for the current native Windows world.

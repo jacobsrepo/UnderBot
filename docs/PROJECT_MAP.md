@@ -18,6 +18,7 @@ R09 robot description
 Camera/audio --> perception --> ROS topics --> station/Foxglove
 Navigation demo ---------------------------> station/Foxglove
 Gazebo controls --> Gazebo Transport (simulation only)
+STM32 + MPU-6050 --> serial frames --> Pi bridge node (not written yet)
 Physical controllers --> not integrated yet
 ```
 
@@ -39,6 +40,7 @@ MCU do not yet share a validated command/feedback adapter with either simulator.
 | Two-robot coordination | `robot_station/fleet_core.py` and `fleet_demo.py` |
 | Gazebo arm motion or demonstrations | `simulation/gazebo/` |
 | Fast URDF/dynamics checks | `simulation/pybullet/` |
+| STM32 IMU collection or serial frames | `firmware/stm32/` |
 | Facts supplied to local Qwen | `ontology/underbot.ttl` and `docs/KNOWLEDGE_MODEL.md` |
 
 `docs/CODE_WALKTHROUGH.md` follows these files in runtime order and explains the

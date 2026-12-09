@@ -135,6 +135,10 @@ the hardware and cancellation contracts are defined.
 - Arm and gripper trajectory, measured joint-state, acknowledgement, and fault
   interfaces.
 - Production LiDAR, IMU, encoder, and camera drivers and calibrated TF tree.
+  The STM32 IMU serial frame is defined in `firmware/stm32/imu/Inc/imu_packet.h`;
+  the Pi STM32 bridge node that will publish the body and Kinect IMUs as measured
+  `sensor_msgs/msg/Imu` is not implemented, and the synthetic `/imu/data`
+  remains demo-only.
 - Command arbitration between manual, navigation, learned-policy, and stop
   sources.
 - Gazebo-to-ROS adapter using the same task-level command and state contract as

@@ -48,12 +48,14 @@ the meeting.
 | Gazebo and PyBullet | `simulation/` |
 | Navigation and fleet planning | `navigation/`, fleet modules in `robot_station/` |
 | Foxglove controls and layouts | `robot-station-extension/`, layout builders |
+| STM32 firmware and its serial frames | `firmware/stm32/` |
 | Shared contracts and project state | `docs/`, `ontology/underbot.ttl` |
 
-STM32 firmware will receive a maintained `firmware/stm32/` component when the
-controller, toolchain, and first firmware task are agreed. Before implementation,
-the Pi and firmware owners must define the versioned command, telemetry,
-acknowledgement, deadline, fault, limit, cancellation, and safe-stop contract.
+STM32 firmware lives in `firmware/stm32/` (Nucleo-F446RE, STM32CubeIDE + HAL).
+Its first module streams measured MPU-6050 IMU telemetry in a versioned serial
+frame. Before any actuator command is implemented, the Pi and firmware owners
+must define the versioned command, acknowledgement, deadline, fault, limit,
+cancellation, and safe-stop contract.
 
 ## Repository hygiene
 

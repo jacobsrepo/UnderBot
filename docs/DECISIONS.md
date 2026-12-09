@@ -105,3 +105,18 @@ safety property. Use a short status of Accepted, Superseded, or Proposed.
 - **Reason:** The desktop can run a larger model while the Pi retains ROS,
   perception, memory, and future hardware responsibilities. Preserving the ROS
   boundary avoids coupling Foxglove panels to a model vendor's protocol.
+
+## D011: Stream STM32 IMU telemetry in a versioned binary serial frame
+
+- **Status:** Accepted
+- **Decision:** The Nucleo-F446RE reads two MPU-6050s (robot body, id 0;
+  Kinect camera, id 1) at 200 Hz each, computes attitude with one onboard 6-axis
+  Mahony filter per IMU, and sends each sample as a 58-byte little-endian frame
+  (sync, version, message type, length, per-IMU sequence, payload starting with
+  the IMU id, CRC-16/CCITT-FALSE) over UART at 460800 baud. A single Pi STM32
+  bridge ROS node decodes all STM32 message types from that stream. Timestamps
+  are STM32 microseconds; the bridge maps them to ROS time.
+- **Reason:** Filtering on the MCU uses the sensor's own timing, and a framed,
+  sequenced, CRC-checked binary format keeps bandwidth low while making drops
+  and corruption detectable. The message-type field lets later telemetry share
+  the link and parser.

@@ -25,7 +25,7 @@ jobs:
       - name: Install portable test dependencies
         run: python -m pip install numpy pillow scipy websockets
       - name: Compile Python sources
-        run: python -m compileall -q robot_station perception navigation simulation models/r09/underbot_description/scripts
+        run: python -m compileall -q robot_station perception navigation simulation firmware/stm32 models/r09/underbot_description/scripts
       - name: Run portable station tests
         working-directory: robot_station
         run: >-
@@ -35,6 +35,9 @@ jobs:
       - name: Run portable tracking tests
         working-directory: perception
         run: python -m unittest -v test_tracking
+      - name: Run STM32 firmware host tests
+        working-directory: firmware/stm32/tests
+        run: python -m unittest -v test_stm32_imu
 
   foxglove:
     name: Foxglove extension
