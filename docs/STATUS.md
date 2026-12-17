@@ -7,6 +7,10 @@ evidence; `ROS_INTERFACES.md` records the live interface contract.
 
 ## Implemented
 
+- The standalone [EPOCH memory schema](../database/epoch_memory/README.md)
+  defines 30 empty tables. PostgreSQL 18 validation passed on an isolated
+  cluster. Live ingestion and Pi deployment remain pending.
+
 - R09 is the active robot description, with URDF/Xacro, meshes, joint limits,
   collision geometry, inertial estimates, and simulator configuration.
 - PyBullet imports the portable R09 model and checks joints, limits, dynamics,
