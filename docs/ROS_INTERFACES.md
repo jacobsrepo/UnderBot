@@ -91,6 +91,14 @@ grounded reply on `/station/ai/response`. The Pi voice application publishes its
 `/underbot/brain_status` topics in the Pi ROS graph; the Windows fleet bridge does
 not currently relay those topics.
 
+## Pi LiDAR sensor node
+
+| Topic | Type | Producer/consumer | Contract |
+| --- | --- | --- | --- |
+| `/underbot/lidar/scan` | `sensor_msgs/msg/LaserScan` | `pi_lidar_node.py` (publish) | 2D 360-degree scan in `lidar_scan_frame` (meters; `inf` for invalid/missing beams) |
+| `/underbot/lidar/control` | `std_msgs/msg/String` | client to `pi_lidar_node.py` | JSON `{"enabled": true/false}` runtime scan toggle |
+| `/underbot/lidar/status` | `std_msgs/msg/String` | `pi_lidar_node.py` (publish) | 1 Hz JSON scan state, driver, port, rate, valid beam count, and sector minimum distances |
+
 ## Synthetic station and navigation topics
 
 The demo publishers provide `/odom`, `/imu/data`, `/map`, `/plan`, synthetic
