@@ -1,0 +1,15 @@
+[Unit]
+Description=UnderBot Kinect v2 ROS 2 Camera & Depth Driver
+After=network.target underbot-description.service
+
+[Service]
+Type=simple
+User=underbot
+WorkingDirectory=/home/underbot/underbot_ws
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/bin/bash -c "source /opt/ros/jazzy/setup.bash && source /home/underbot/underbot_ws/install/setup.bash && exec ros2 run underbot_kinect2 kinect2_node"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

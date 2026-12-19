@@ -1,0 +1,17 @@
+[Unit]
+Description=UnderBot Minimal Web Dashboard (:8000)
+After=network-online.target underbot-ai.service
+Wants=network-online.target underbot-ai.service
+
+[Service]
+Type=simple
+User=underbot
+WorkingDirectory=/home/underbot/underbot_dashboard
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/bin/bash -lc 'source /opt/ros/jazzy/setup.bash && exec /usr/bin/python3 /home/underbot/underbot_dashboard/server.py'
+TimeoutStopSec=5
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

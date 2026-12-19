@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=LUCA Kiosk
+Comment=L.U.C.A. Fullscreen Touchscreen Kiosk
+Exec=/home/underbot/underbot_dashboard/kiosk.sh
+Type=Application
