@@ -97,6 +97,16 @@ grounded reply on `/station/ai/response`. The Pi voice application publishes its
 `/underbot/brain_status` topics in the Pi ROS graph; the Windows fleet bridge does
 not currently relay those topics.
 
+## Pi Kinect sensor node
+
+| Topic | Type | Producer/consumer | Contract |
+| --- | --- | --- | --- |
+| `/underbot/kinect/rgb/image_raw/compressed` | `sensor_msgs/msg/CompressedImage` | `pi_kinect_node.py` (publish) | JPEG RGB frames in `camera_optical_frame` |
+| `/underbot/kinect/depth/image_raw` | `sensor_msgs/msg/Image` | `pi_kinect_node.py` (publish) | `16UC1` depth frames in millimeters (`camera_optical_frame`) |
+| `/underbot/kinect/camera_info` | `sensor_msgs/msg/CameraInfo` | `pi_kinect_node.py` (publish) | Nominal pinhole intrinsics (`calibrated: false` in status until physically calibrated) |
+| `/underbot/kinect/control` | `std_msgs/msg/String` | client to `pi_kinect_node.py` | JSON `{"enabled": true/false, "depth_enabled": true/false, "tilt_deg": -30..30}` |
+| `/underbot/kinect/status` | `std_msgs/msg/String` | `pi_kinect_node.py` (publish) | 1 Hz JSON driver, FPS, center/zone depth summary, `calibrated: false`, and error state |
+
 ## Synthetic station and navigation topics
 
 The demo publishers provide `/odom`, `/imu/data`, `/map`, `/plan`, synthetic
